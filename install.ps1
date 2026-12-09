@@ -71,6 +71,7 @@ if ($needsInstall) {
 }
 
 Write-Host "Antigravity Island Joule 环境就绪！" -ForegroundColor Green
+Write-Host "[上手提示] 屏幕顶边 / Alt+Shift+I 唤出 · 左键展开 5h/7d 额度大卡 · 右键进入设置（可一键开「开机自启」）。" -ForegroundColor Cyan
 
 # 静默检查 agy CLI：已安装则不啰嗦；未安装则温和提示并说明好处（不阻塞灵动岛运行）
 $agyLocal = Join-Path $env:LOCALAPPDATA 'agy\bin\agy.exe'
