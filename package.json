@@ -1,0 +1,54 @@
+{
+  "name": "antigravity-island-joule",
+  "version": "0.1.0",
+  "description": "180Hz OLED Dynamic Island HUD for Google Antigravity on Windows (with Hakimi pixel pet, live activity & 5h/7d quota monitor)",
+  "main": "src/main.js",
+  "license": "MIT",
+  "author": "Joule",
+  "scripts": {
+    "test": "node --test tests/*.test.js",
+    "start": "powershell -NoProfile -ExecutionPolicy Bypass -File ./launch.ps1",
+    "dist:win": "electron-builder --win portable nsis --x64"
+  },
+  "build": {
+    "appId": "dev.joule.antigravity-island",
+    "productName": "Antigravity Island Joule",
+    "directories": {
+      "output": "dist"
+    },
+    "files": [
+      "src/**/*",
+      "assets/**/*",
+      "package.json",
+      "!tests/**/*",
+      "!dist/**/*"
+    ],
+    "asarUnpack": [
+      "src/hooks/**/*"
+    ],
+    "win": {
+      "icon": "assets/island.ico",
+      "target": [
+        {
+          "target": "portable",
+          "arch": ["x64"]
+        },
+        {
+          "target": "nsis",
+          "arch": ["x64"]
+        }
+      ]
+    },
+    "portable": {
+      "artifactName": "Antigravity-Island-Joule-${version}-win-x64-portable.exe"
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": false,
+      "createStartMenuShortcut": true,
+      "shortcutName": "Antigravity Island Joule",
+      "artifactName": "Antigravity-Island-Joule-${version}-win-x64-setup.exe"
+    }
+  }
+}

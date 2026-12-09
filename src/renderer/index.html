@@ -1,0 +1,2381 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Antigravity Island Joule</title>
+  <style>
+    *, *::before, *::after {
+      box-sizing: border-box;
+      -webkit-user-select: none;
+      user-select: none;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 480px;
+      height: 300px;
+      background: transparent;
+      overflow: hidden;
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "Segoe UI Variable", "PingFang SC", "Microsoft YaHei UI", sans-serif;
+      color: #ffffff;
+    }
+
+    .tabular {
+      font-variant-numeric: tabular-nums;
+    }
+
+    .stage {
+      position: relative;
+      width: 480px;
+      height: 300px;
+      overflow: hidden;
+    }
+
+    /* Layer 1: High-DPI GPU Canvas renders pure OLED #000000 shell & 5px/6px top indicator bar */
+    #shellCanvas {
+      position: absolute;
+      inset: 0;
+      width: 480px;
+      height: 300px;
+      display: block;
+      pointer-events: none;
+    }
+
+    /* Layer 2: Crisp Foreground Container (clip-path & 3D transform cleared automatically when settled -> ZERO 125% DPI blur!) */
+    .clip-stage {
+      position: absolute;
+      inset: 0;
+      width: 480px;
+      height: 300px;
+      pointer-events: none;
+    }
+
+    .panels-anchor {
+      position: absolute;
+      top: 0;
+      left: 240px;
+      width: 0;
+      height: 0;
+    }
+
+    .panel {
+      position: absolute;
+      top: 0;
+      left: 0;
+      opacity: 0;
+      transform: translateX(-50%) scale(0.94);
+      transform-origin: center top;
+      pointer-events: none;
+      transition:
+        opacity 0.08s ease-out,
+        transform 0.14s cubic-bezier(0.32, 0.72, 0, 1);
+    }
+
+    .panel.is-pill {
+      transform-origin: center center;
+    }
+
+    .panel.p-monitor, .panel.p-settings {
+      transform: translateX(-50%) translateY(-6px) scale(0.95);
+    }
+
+    .panel.active {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0) scale(1);
+      pointer-events: auto;
+      transition:
+        opacity 0.20s cubic-bezier(0.22, 1, 0.36, 1) 0.085s,
+        transform 0.28s cubic-bezier(0.22, 1, 0.36, 1) 0.03s;
+    }
+
+    /* ==================== HAKIMI SLEEP & WORK MOOD VISIBILITY ==================== */
+    .compact-cat { display: none !important; }
+    body[data-cat-sleep="0"] .compact-cat-awake { display: block !important; }
+    body[data-cat-sleep="1"] .compact-cat-sleep { display: block !important; }
+
+    .cat-mood { display: none !important; }
+    body[data-cat-work="thinking"] .cat-mood-thinking { display: block !important; }
+    body[data-cat-work="working"]  .cat-mood-working  { display: block !important; }
+    body[data-cat-work="multi"]    .cat-mood-multi    { display: block !important; }
+
+    /* ==================== PIXEL HAKIMI ENGINE (PURE INTEGER 15-COL GRID, 24px = EXACT 2px/CELL @125% DPI) ==================== */
+    .icon-slot {
+      width: 24px;
+      height: 20px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+    .cat-svg {
+      width: 24px;
+      height: 17.6px;
+      shape-rendering: crispEdges;
+      display: block;
+      overflow: visible;
+    }
+
+    /* 0. Idle: subtle blink + crisp discrete pixel tail flick */
+    .panel.active .pet-idle .g-eyes     { animation: petIdleBlink 4.2s steps(1, end) infinite; transform-origin: 6.5px 3px; }
+    .panel.active .pet-idle .g-tail-tip { animation: catTailIdlePx 2.6s steps(2, end) infinite; }
+
+    /* 1. Thinking: alternating ear twitch + side glance + calm pixel tail sway */
+    .panel.active .g-think .g-ear-l    { animation: catEarL 2.8s steps(1, end) infinite; }
+    .panel.active .g-think .g-ear-r    { animation: catEarR 3.2s steps(1, end) infinite; }
+    .panel.active .g-think .g-eyes     { animation: catLook 3.2s steps(1, end) infinite; transform-origin: 6.5px 3px; }
+    .panel.active .g-think .g-tail-tip { animation: catTailSwayPx 1.2s steps(2, end) infinite; }
+
+    /* 2. Working: front-paw kneading + bouncy body + peppy pixel tail flick */
+    .panel.active .g-work .g-body     { animation: catKneadBody 0.34s steps(2, end) infinite; }
+    .panel.active .g-work .g-paw-fl   { animation: catKneadL 0.24s steps(2, end) infinite; }
+    .panel.active .g-work .g-paw-fr   { animation: catKneadR 0.24s steps(2, end) infinite; }
+    .panel.active .g-work .g-tail-tip { animation: catTailBuzzPx 0.34s steps(2, end) infinite; }
+    .panel.active .g-work .g-eyes     { animation: catBlinkOnly 2.6s steps(1, end) infinite; transform-origin: 6.5px 3px; }
+
+    /* 3. Multi (>=2 concurrent): chase orbiting aurora sparkles + front paw pounce */
+    .panel.active .g-multi .g-body     { animation: catPounceBody 0.64s steps(2, end) infinite; }
+    .panel.active .g-multi .g-paw-fl   { animation: catPounceL 0.32s steps(2, end) infinite; }
+    .panel.active .g-multi .g-paw-fr   { animation: catPounceR 0.32s steps(2, end) infinite; }
+    .panel.active .g-multi .g-eyes     { animation: catChaseEyes 0.8s steps(1, end) infinite; }
+    .panel.active .g-multi .g-tail-tip { animation: catTailBuzzPx 0.28s steps(2, end) infinite; }
+    .panel.active .g-multi .g-orb-1    { animation: catOrb1 0.88s linear infinite; }
+    .panel.active .g-multi .g-orb-2    { animation: catOrb2 0.88s linear infinite; }
+
+    /* 4. Done Celebrate: ^ ^ crescent smile + bounce + proud high tail + pixel red heart */
+    .panel.active .g-done .g-all      { animation: catHappyBounce 0.96s cubic-bezier(0.22, 1, 0.36, 1) infinite; }
+    .panel.active .g-done .g-tail-tip { animation: catTailPridePx 0.96s steps(2, end) infinite; }
+    .panel.active .g-done .g-heart    { animation: catHeartFloat 0.96s ease-out infinite; }
+
+    /* 5. Error: airplane ears flattened + > < eyes + puffed tail shudder */
+    .panel.active .g-err .g-all      { animation: catShake 1.25s steps(1, end) infinite; }
+    .panel.active .g-err .g-tail-tip { animation: catTailPoofPx 0.22s steps(2, end) infinite; }
+
+    /* 6. Sleeping: tucked-paw cat loaf (centered y=2..8) + curled tail + lavender zzz */
+    .panel.active .g-sleep .g-loaf  { animation: catLoafBreath 2.8s ease-in-out infinite; transform-origin: 6.5px 8px; }
+    .panel.active .g-sleep .g-zzz-1 { animation: petZzzFloat 2.4s ease-out infinite; }
+    .panel.active .g-sleep .g-zzz-2 { animation: petZzzFloat 2.4s ease-out 1.2s infinite; }
+
+    @keyframes petIdleBlink { 0%, 91%, 100% { transform: scaleY(1); } 94%, 97% { transform: scaleY(0.15); } }
+    @keyframes catLook {
+      0%, 34%   { transform: translateX(0px) scaleY(1); }
+      36%, 68%  { transform: translateX(1px) scaleY(1); }
+      70%, 75%  { transform: translateX(1px) scaleY(0.15); }
+      77%, 100% { transform: translateX(0px) scaleY(1); }
+    }
+    @keyframes catBlinkOnly { 0%, 88%, 100% { transform: scaleY(1); } 92%, 95% { transform: scaleY(0.15); } }
+    @keyframes catShake {
+      0%, 64%, 100% { transform: translateX(0px); }
+      68% { transform: translateX(-1px); }
+      74% { transform: translateX(1px); }
+      80% { transform: translateX(-1px); }
+      86% { transform: translateX(1px); }
+      92% { transform: translateX(0px); }
+    }
+    @keyframes petZzzFloat {
+      0%   { opacity: 0; transform: translate(0px, 0.5px); }
+      25%  { opacity: 0.9; }
+      80%  { opacity: 0.65; transform: translate(1.5px, -1.8px); }
+      100% { opacity: 0; transform: translate(2.0px, -2.4px); }
+    }
+    @keyframes catEarL { 0%, 72%, 82%, 100% { transform: translateY(0px); } 74%, 79% { transform: translateY(1px); } }
+    @keyframes catEarR { 0%, 42%, 52%, 100% { transform: translateY(0px); } 44%, 49% { transform: translateY(1px); } }
+    @keyframes catTailIdlePx  { 0%, 100% { transform: translate(0px, 0px); } 50% { transform: translate(1px, 0px); } }
+    @keyframes catTailSwayPx  { 0%, 100% { transform: translate(0px, 0px); } 50% { transform: translate(1px, 0px); } }
+    @keyframes catTailBuzzPx  { 0%, 100% { transform: translate(0px, 0px); } 50% { transform: translate(1px, -1px); } }
+    @keyframes catTailPridePx { 0%, 100% { transform: translate(0px, 0px); } 40% { transform: translate(0px, -1px); } }
+    @keyframes catTailPoofPx  { 0%, 100% { transform: translate(0px, 0px); } 50% { transform: translate(1px, 0px); } }
+    @keyframes catKneadBody   { 0%, 100% { transform: translateY(0px); } 50% { transform: translateY(0.5px); } }
+    @keyframes catKneadL      { 0%, 100% { transform: translateY(-1px); } 50% { transform: translateY(0px); } }
+    @keyframes catKneadR      { 0%, 100% { transform: translateY(0px); } 50% { transform: translateY(-1px); } }
+    @keyframes catPounceBody  { 0%, 100% { transform: translateY(0px); } 50% { transform: translateY(-1px); } }
+    @keyframes catPounceL     { 0%, 100% { transform: translateY(-1px); } 50% { transform: translateY(0px); } }
+    @keyframes catPounceR     { 0%, 100% { transform: translateY(0px); } 50% { transform: translateY(-1px); } }
+    @keyframes catChaseEyes   { 0%, 49% { transform: translateX(-1px); } 50%, 100% { transform: translateX(1px); } }
+    @keyframes catOrb1 {
+      0%   { transform: translate(1px, -1.5px); }
+      25%  { transform: translate(6px, -3px); }
+      50%  { transform: translate(11px, -1.5px); }
+      75%  { transform: translate(6px, 0px); }
+      100% { transform: translate(1px, -1.5px); }
+    }
+    @keyframes catOrb2 {
+      0%   { transform: translate(11px, -1.5px); }
+      25%  { transform: translate(6px, 0px); }
+      50%  { transform: translate(1px, -1.5px); }
+      75%  { transform: translate(6px, -3px); }
+      100% { transform: translate(11px, -1.5px); }
+    }
+    @keyframes catHappyBounce { 0%, 100% { transform: translateY(0px); } 30% { transform: translateY(-2px); } 55% { transform: translateY(0px); } }
+    @keyframes catHeartFloat {
+      0%   { opacity: 0; transform: translateY(1px); }
+      30%  { opacity: 1; transform: translateY(-1px); }
+      80%  { opacity: 0.95; transform: translateY(-1.5px); }
+      100% { opacity: 0; transform: translateY(-2.5px); }
+    }
+    @keyframes catLoafBreath { 0%, 100% { transform: scaleY(1); } 50% { transform: scaleY(0.92); } }
+    @keyframes toastSwapPop {
+      0%   { opacity: 0.25; transform: scale(0.95); }
+      100% { opacity: 1; transform: scale(1); }
+    }
+    .toast-swap-pop { animation: toastSwapPop 0.22s cubic-bezier(0.22, 1, 0.36, 1); }
+
+    /* Brand & Status Colors */
+    .c-ok   { color: #30d158; }
+    .c-crit { color: #ff453a; }
+    .c-agy  { color: #9b85e0; }
+    .c-mute { color: rgba(255, 255, 255, 0.50); }
+    .c-norm { color: rgba(255, 255, 255, 0.94); }
+
+    .bg-ok   { background: #30d158; }
+    .bg-crit { background: #ff453a; }
+    .bg-agy  { background: #9b85e0; }
+    .bg-mute { background: #8e8e93; }
+
+    .dot-micro {
+      width: 5.5px;
+      height: 5.5px;
+      border-radius: 999px;
+      flex-shrink: 0;
+    }
+
+    /* ==================== 1. PURE COMPACT IDLE PILL (136 x 32 · Hakimi + 5h Remaining) ==================== */
+    .p-compact {
+      top: -16px;
+      width: 136px;
+      height: 32px;
+      padding: 0 13px 0 11px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      cursor: pointer;
+    }
+    .compact-right {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+    }
+    .compact-pct {
+      font-size: 12px;
+      font-weight: 600;
+      letter-spacing: -0.015em;
+    }
+
+    /* ==================== 2. ACTIVE PILL (188 x 32 · Hakimi + Model + Timer) ==================== */
+    .p-active {
+      top: -16px;
+      width: 188px;
+      height: 32px;
+      padding: 0 13px 0 11px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 7px;
+      cursor: pointer;
+    }
+    .active-left {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      min-width: 0;
+    }
+    .active-label {
+      font-size: 12px;
+      font-weight: 600;
+      color: rgba(255, 255, 255, 0.95);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      max-width: 96px;
+    }
+    .agy-timer {
+      font-size: 12px;
+      font-weight: 600;
+      color: #c4b5fd;
+      flex-shrink: 0;
+    }
+
+    /* ==================== 3. CONCENTRIC APPLE ALERT TOAST (316 x 52) ==================== */
+    .p-toast {
+      top: -26px;
+      width: 316px;
+      height: 52px;
+      padding: 0 11px 0 10px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 11px;
+      cursor: pointer;
+    }
+    .toast-left {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+      flex: 1;
+    }
+    .toast-badge {
+      width: 32px;
+      height: 32px;
+      border-radius: 999px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+    .toast-badge.agy  { background: rgba(155, 133, 224, 0.20); color: #c4b5fd; }
+    .toast-badge.crit { background: rgba(255, 69, 58, 0.20); color: #ff453a; }
+    .toast-texts {
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      min-width: 0;
+      gap: 2px;
+    }
+    .toast-title {
+      font-size: 13px;
+      font-weight: 600;
+      color: #ffffff;
+      line-height: 1.18;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .toast-sub {
+      font-size: 11px;
+      color: rgba(255, 255, 255, 0.56);
+      line-height: 1.18;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .toast-act {
+      height: 30px;
+      padding: 0 13px;
+      border-radius: 999px;
+      border: none;
+      background: rgba(255, 255, 255, 0.11);
+      color: #c4b5fd;
+      font-family: inherit;
+      font-size: 12px;
+      font-weight: 600;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      flex-shrink: 0;
+      transition: background 0.15s ease, transform 0.12s ease;
+    }
+    .toast-act:hover { background: rgba(255, 255, 255, 0.18); }
+    .toast-act:active { transform: scale(0.95); }
+
+    /* ==================== 4. SINGLE-PLATFORM MONITOR CARD (328 x 148, +26px if Hook unmounted, R=28) ==================== */
+    .p-monitor {
+      width: 328px;
+      height: 148px;
+      padding: 16px 20px 17px 20px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      cursor: default;
+      transition:
+        opacity 0.08s ease-out,
+        transform 0.14s cubic-bezier(0.32, 0.72, 0, 1);
+    }
+    .p-monitor.has-hook-banner {
+      height: 174px;
+    }
+    .mon-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .mon-head-l {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+      cursor: pointer;
+    }
+    .mon-head-l:hover .mon-title {
+      color: #ede9fe;
+    }
+    .mon-avatar-ring {
+      width: 30px;
+      height: 30px;
+      border-radius: 999px;
+      background: rgba(155, 133, 224, 0.18);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      transition: background 0.2s ease;
+    }
+    .mon-avatar-ring.offline { background: rgba(142, 142, 147, 0.18); }
+    .mon-avatar-ring.crit    { background: rgba(255, 69, 58, 0.20); }
+    .mon-title-wrap { min-width: 0; }
+    .mon-title {
+      font-size: 13.5px;
+      font-weight: 600;
+      letter-spacing: -0.015em;
+      color: #ffffff;
+      line-height: 1.18;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      transition: color 0.15s ease;
+    }
+    .mon-sub {
+      font-size: 11px;
+      color: rgba(255, 255, 255, 0.48);
+      margin-top: 2px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .mq-refresh-btn {
+      background: transparent;
+      border: none;
+      padding: 2px 0;
+      color: rgba(255, 255, 255, 0.44);
+      font-family: inherit;
+      font-size: 11px;
+      cursor: pointer;
+      flex-shrink: 0;
+      transition: color 0.15s ease;
+    }
+    .mq-refresh-btn:hover { color: rgba(255, 255, 255, 0.86); }
+    @keyframes syncSoftBreath {
+      0%, 100% { opacity: 0.42; }
+      50%      { opacity: 0.90; }
+    }
+    .mq-refresh-btn.sync-breathing { animation: syncSoftBreath 1.4s ease-in-out infinite; }
+
+    .mon-quotas {
+      display: flex;
+      flex-direction: column;
+      gap: 11px;
+    }
+    .mq-top {
+      height: 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 11.5px;
+      line-height: 16px;
+    }
+    .mq-lbl {
+      color: rgba(255, 255, 255, 0.64);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .mq-lbl span {
+      color: rgba(255, 255, 255, 0.38);
+    }
+    .mq-val {
+      display: inline-flex;
+      align-items: center;
+      height: 16px;
+      font-size: 11.5px;
+      font-weight: 600;
+      color: #ffffff;
+      flex-shrink: 0;
+      line-height: 1;
+    }
+    .mq-val.is-crit {
+      padding: 0 4px;
+      margin-right: -4px;
+      border-radius: 4px;
+      background: rgba(255, 69, 58, 0.18);
+      color: #ff6961;
+    }
+    .mq-track {
+      height: 5px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.18);
+      box-shadow: inset 0 0 0 0.5px rgba(255, 255, 255, 0.06);
+      overflow: hidden;
+      margin-top: 4px;
+    }
+    .mq-fill {
+      height: 100%;
+      width: 0%;
+      border-radius: 999px;
+      transition: width 0.38s cubic-bezier(0.22, 1, 0.36, 1), background-color 0.25s ease;
+    }
+
+    /* Optional one-click Hook setup banner (auto-hidden once mounted & healthy) */
+    .mon-hook-banner {
+      display: none;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding-top: 8px;
+      border-top: 1px solid rgba(255, 255, 255, 0.08);
+      font-size: 11px;
+      color: rgba(255, 255, 255, 0.54);
+    }
+    .p-monitor.has-hook-banner .mon-hook-banner {
+      display: flex;
+    }
+    .mon-hook-btn {
+      height: 20px;
+      padding: 0 9px;
+      border-radius: 999px;
+      border: none;
+      background: rgba(155, 133, 224, 0.24);
+      color: #ddd6fe;
+      font-family: inherit;
+      font-size: 10.5px;
+      font-weight: 600;
+      cursor: pointer;
+      flex-shrink: 0;
+      transition: background 0.14s ease;
+    }
+    .mon-hook-btn:hover { background: rgba(155, 133, 224, 0.38); }
+
+    /* ==================== 5. IN-PLACE 4-ROW SETTINGS PANEL (328 x 186, R=28) ==================== */
+    .p-settings {
+      width: 328px;
+      height: 186px;
+      padding: 15px 20px 16px 20px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      cursor: default;
+    }
+    .set-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .set-title {
+      font-size: 13px;
+      font-weight: 600;
+      letter-spacing: -0.015em;
+      color: #ffffff;
+    }
+    .set-done-btn {
+      height: 22px;
+      padding: 0 12px;
+      border-radius: 999px;
+      border: none;
+      background: rgba(255, 255, 255, 0.12);
+      color: rgba(255, 255, 255, 0.92);
+      font-family: inherit;
+      font-size: 11px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.14s ease;
+    }
+    .set-done-btn:hover { background: rgba(255, 255, 255, 0.20); }
+    .set-rows {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .set-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .set-lbl {
+      font-size: 11.5px;
+      color: rgba(255, 255, 255, 0.62);
+      flex-shrink: 0;
+    }
+    .seg-dark {
+      display: inline-flex;
+      padding: 2px;
+      border-radius: 8px;
+      background: rgba(255, 255, 255, 0.08);
+      gap: 2px;
+    }
+    .seg-dark button {
+      height: 20px;
+      padding: 0 10px;
+      border-radius: 6px;
+      border: none;
+      background: transparent;
+      color: rgba(255, 255, 255, 0.60);
+      font-family: inherit;
+      font-size: 11px;
+      font-weight: 500;
+      cursor: pointer;
+      transition: background 0.14s ease, color 0.14s ease;
+    }
+    .seg-dark button:hover { color: rgba(255, 255, 255, 0.86); }
+    .seg-dark button.on {
+      background: rgba(255, 255, 255, 0.18);
+      color: #ffffff;
+      font-weight: 600;
+    }
+    .toggle-group {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .toggle-pill {
+      height: 24px;
+      padding: 0 10px;
+      border-radius: 999px;
+      border: 1px solid rgba(255, 255, 255, 0.10);
+      background: rgba(255, 255, 255, 0.05);
+      color: rgba(255, 255, 255, 0.48);
+      font-family: inherit;
+      font-size: 11px;
+      font-weight: 500;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      cursor: pointer;
+      transition: background 0.14s ease, border-color 0.14s ease, color 0.14s ease;
+    }
+    .toggle-pill i {
+      width: 5px;
+      height: 5px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.24);
+      display: block;
+      transition: background 0.14s ease, box-shadow 0.14s ease;
+    }
+    .toggle-pill.on {
+      background: rgba(255, 255, 255, 0.15);
+      border-color: rgba(255, 255, 255, 0.22);
+      color: #ffffff;
+      font-weight: 600;
+    }
+    .toggle-pill.on i {
+      background: #30d158;
+      box-shadow: 0 0 5px rgba(48, 209, 88, 0.75);
+    }
+
+    /* Ephemeral startup whisper */
+    .startup-hint {
+      position: absolute;
+      top: 56px;
+      left: 50%;
+      transform: translateX(-50%);
+      padding: 5px 12px;
+      border-radius: 999px;
+      background: rgba(0, 0, 0, 0.84);
+      color: rgba(255, 255, 255, 0.82);
+      font-size: 11px;
+      white-space: nowrap;
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity 0.42s ease, transform 0.42s ease;
+      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.28), inset 0 0 0 0.5px rgba(255, 255, 255, 0.10);
+    }
+    .startup-hint.show { opacity: 1; transform: translateX(-50%); }
+    .startup-hint.hide { opacity: 0; transform: translateX(-50%) translateY(-6px); }
+  </style>
+</head>
+<body data-cat-work="thinking" data-cat-sleep="0">
+  <div class="stage" id="stage">
+    <!-- Layer 1: High-DPI Pure OLED #000000 GPU Canvas Shell -->
+    <canvas id="shellCanvas"></canvas>
+
+    <!-- Layer 2: Crisp Foreground Panels -->
+    <div class="clip-stage" id="clipStage">
+      <!-- Centered Anchor for slim pills & toast (locked to topY + h*0.5 -> ZERO vertical jump across 32px <-> 52px morphs) -->
+      <div class="panels-anchor" id="panelsAnchorCenter">
+
+        <!-- 1. Slim Compact Idle Pill (136x32 · Hakimi + 5h Remaining) -->
+        <div class="panel is-pill p-compact active" id="panel-compact">
+          <span class="icon-slot" aria-hidden="true">
+            <!-- Hakimi Awake (pure integer 15x11 -> 24x17.6 = exact 2px/cell @125% DPI) -->
+            <svg class="cat-svg compact-cat compact-cat-awake pet-idle" viewBox="0 -1 15 11">
+              <rect x="1" y="0" width="2" height="1" fill="#9B85E0"/>
+              <rect x="1" y="-1" width="1" height="1" fill="#9B85E0"/>
+              <rect x="10" y="0" width="2" height="1" fill="#9B85E0"/>
+              <rect x="11" y="-1" width="1" height="1" fill="#9B85E0"/>
+              <rect x="1" y="1" width="11" height="6" fill="#9B85E0"/>
+              <g class="g-tail">
+                <rect x="12" y="5" width="2" height="1" fill="#9B85E0"/>
+                <g class="g-tail-tip">
+                  <rect x="13" y="3" width="1" height="2" fill="#9B85E0"/>
+                  <rect x="13" y="2" width="1" height="1" fill="#7E68C6"/>
+                </g>
+              </g>
+              <g class="g-eyes">
+                <rect x="3" y="2" width="1" height="2" fill="#16121F"/>
+                <rect x="9" y="2" width="1" height="2" fill="#16121F"/>
+              </g>
+              <rect x="2" y="7" width="1" height="2" fill="#9B85E0"/>
+              <rect x="4" y="7" width="1" height="2" fill="#9B85E0"/>
+              <rect x="8" y="7" width="1" height="2" fill="#9B85E0"/>
+              <rect x="10" y="7" width="1" height="2" fill="#9B85E0"/>
+            </svg>
+            <!-- Hakimi Sleeping Loaf (centered y=2..8) -->
+            <svg class="cat-svg compact-cat compact-cat-sleep g-sleep" viewBox="0 -1 15 11">
+              <g class="g-zzz-1" fill="#C9BCFA">
+                <rect x="11" y="-2" width="2" height="1"/>
+                <rect x="11" y="-1" width="1" height="1"/>
+                <rect x="11" y="0" width="2" height="1"/>
+              </g>
+              <g class="g-zzz-2" fill="#A593E8">
+                <rect x="13" y="-3" width="2" height="1"/>
+                <rect x="13" y="-2" width="1" height="1"/>
+                <rect x="13" y="-1" width="2" height="1"/>
+              </g>
+              <g class="g-loaf">
+                <rect x="1" y="1" width="2" height="1" fill="#9B85E0"/>
+                <rect x="1" y="0" width="1" height="1" fill="#9B85E0"/>
+                <rect x="10" y="1" width="2" height="1" fill="#9B85E0"/>
+                <rect x="11" y="0" width="1" height="1" fill="#9B85E0"/>
+                <rect x="1" y="2" width="11" height="6" fill="#9B85E0"/>
+                <rect x="12" y="7" width="2" height="1" fill="#7E68C6"/>
+                <rect x="13" y="6" width="1" height="1" fill="#7E68C6"/>
+                <rect x="3" y="4" width="2" height="1" fill="#16121F"/>
+                <rect x="8" y="4" width="2" height="1" fill="#16121F"/>
+              </g>
+            </svg>
+          </span>
+          <span class="compact-right">
+            <span class="dot-micro bg-agy" id="compactDot"></span>
+            <span class="compact-pct tabular c-mute" id="compactQuota">—</span>
+          </span>
+        </div>
+
+        <!-- 2. Antigravity Active Pill (188x32 · Hakimi 3 Work Moods + Specific Model + Timer) -->
+        <div class="panel is-pill p-active" id="panel-active">
+          <div class="active-left">
+            <span class="icon-slot" aria-hidden="true">
+              <!-- Hakimi 1: Thinking (ear twitch + glance + tail sway) -->
+              <svg class="cat-svg cat-mood cat-mood-thinking g-think" viewBox="0 -1 15 11">
+                <g class="g-ear-l">
+                  <rect x="1" y="0" width="2" height="1" fill="#9B85E0"/>
+                  <rect x="1" y="-1" width="1" height="1" fill="#9B85E0"/>
+                </g>
+                <g class="g-ear-r">
+                  <rect x="10" y="0" width="2" height="1" fill="#9B85E0"/>
+                  <rect x="11" y="-1" width="1" height="1" fill="#9B85E0"/>
+                </g>
+                <rect x="1" y="1" width="11" height="6" fill="#9B85E0"/>
+                <g class="g-tail">
+                  <rect x="12" y="5" width="2" height="1" fill="#9B85E0"/>
+                  <g class="g-tail-tip">
+                    <rect x="13" y="3" width="1" height="2" fill="#9B85E0"/>
+                    <rect x="13" y="2" width="1" height="1" fill="#7E68C6"/>
+                  </g>
+                </g>
+                <g class="g-eyes">
+                  <rect x="3" y="2" width="1" height="2" fill="#16121F"/>
+                  <rect x="9" y="2" width="1" height="2" fill="#16121F"/>
+                </g>
+                <rect x="2" y="7" width="1" height="2" fill="#9B85E0"/>
+                <rect x="4" y="7" width="1" height="2" fill="#9B85E0"/>
+                <rect x="8" y="7" width="1" height="2" fill="#9B85E0"/>
+                <rect x="10" y="7" width="1" height="2" fill="#9B85E0"/>
+              </svg>
+              <!-- Hakimi 2: Working (front-paw kneading) -->
+              <svg class="cat-svg cat-mood cat-mood-working g-work" viewBox="0 -1 15 11">
+                <g class="g-body">
+                  <rect x="1" y="0" width="2" height="1" fill="#9B85E0"/>
+                  <rect x="1" y="-1" width="1" height="1" fill="#9B85E0"/>
+                  <rect x="10" y="0" width="2" height="1" fill="#9B85E0"/>
+                  <rect x="11" y="-1" width="1" height="1" fill="#9B85E0"/>
+                  <rect x="1" y="1" width="11" height="6" fill="#9B85E0"/>
+                  <g class="g-tail">
+                    <rect x="12" y="5" width="2" height="1" fill="#9B85E0"/>
+                    <g class="g-tail-tip">
+                      <rect x="13" y="3" width="1" height="2" fill="#9B85E0"/>
+                      <rect x="13" y="2" width="1" height="1" fill="#7E68C6"/>
+                    </g>
+                  </g>
+                  <g class="g-eyes">
+                    <rect x="3" y="2" width="1" height="2" fill="#16121F"/>
+                    <rect x="9" y="2" width="1" height="2" fill="#16121F"/>
+                  </g>
+                </g>
+                <rect class="g-paw-fl" x="2" y="7" width="1" height="2" fill="#9B85E0"/>
+                <rect class="g-paw-fr" x="4" y="7" width="1" height="2" fill="#9B85E0"/>
+                <rect x="8" y="7" width="1" height="2" fill="#9B85E0"/>
+                <rect x="10" y="7" width="1" height="2" fill="#9B85E0"/>
+              </svg>
+              <!-- Hakimi 3: Multi (>=2 concurrent, chasing aurora sparkles) -->
+              <svg class="cat-svg cat-mood cat-mood-multi g-multi" viewBox="0 -1 15 11">
+                <rect class="g-orb-1" x="0" y="0" width="1" height="1" fill="#93C5FD"/>
+                <rect class="g-orb-2" x="0" y="0" width="1" height="1" fill="#D8B4FE"/>
+                <g class="g-body">
+                  <rect x="1" y="0" width="2" height="1" fill="#9B85E0"/>
+                  <rect x="1" y="-1" width="1" height="1" fill="#9B85E0"/>
+                  <rect x="10" y="0" width="2" height="1" fill="#9B85E0"/>
+                  <rect x="11" y="-1" width="1" height="1" fill="#9B85E0"/>
+                  <rect x="1" y="1" width="11" height="6" fill="#9B85E0"/>
+                  <g class="g-tail">
+                    <rect x="12" y="5" width="2" height="1" fill="#9B85E0"/>
+                    <g class="g-tail-tip">
+                      <rect x="13" y="3" width="1" height="2" fill="#9B85E0"/>
+                      <rect x="13" y="2" width="1" height="1" fill="#7E68C6"/>
+                    </g>
+                  </g>
+                  <g class="g-eyes">
+                    <rect x="3" y="2" width="1" height="2" fill="#16121F"/>
+                    <rect x="9" y="2" width="1" height="2" fill="#16121F"/>
+                  </g>
+                </g>
+                <rect class="g-paw-fl" x="2" y="7" width="1" height="2" fill="#9B85E0"/>
+                <rect class="g-paw-fr" x="4" y="7" width="1" height="2" fill="#9B85E0"/>
+                <rect x="8" y="7" width="1" height="2" fill="#9B85E0"/>
+                <rect x="10" y="7" width="1" height="2" fill="#9B85E0"/>
+              </svg>
+            </span>
+            <span class="active-label" id="activeLabel">Neon</span>
+          </div>
+          <span class="agy-timer tabular" id="activeTimer">00:00</span>
+        </div>
+
+        <!-- 3. Concentric Optically-Centered Alert Toast (316 x 52) -->
+        <div class="panel is-pill p-toast" id="panel-toast">
+          <div class="toast-left">
+            <div class="toast-badge agy" id="toastBadge">
+              <!-- Hakimi Celebrate (^ ^ crescent eyes + floating pixel red heart) -->
+              <span id="toastDoneCat" style="display:inline-flex;align-items:center;justify-content:center;margin-top:-2px">
+                <svg class="cat-svg g-done" style="width:24px;height:22.4px" viewBox="0 -4 15 14">
+                  <g class="g-heart" fill="#E65A50">
+                    <rect x="5" y="-4" width="1" height="1"/>
+                    <rect x="7" y="-4" width="1" height="1"/>
+                    <rect x="4" y="-3" width="5" height="1"/>
+                    <rect x="5" y="-2" width="3" height="1"/>
+                    <rect x="6" y="-1" width="1" height="1"/>
+                  </g>
+                  <g class="g-all">
+                    <rect x="1" y="0" width="2" height="1" fill="#9B85E0"/>
+                    <rect x="1" y="-1" width="1" height="1" fill="#9B85E0"/>
+                    <rect x="10" y="0" width="2" height="1" fill="#9B85E0"/>
+                    <rect x="11" y="-1" width="1" height="1" fill="#9B85E0"/>
+                    <rect x="1" y="1" width="11" height="6" fill="#9B85E0"/>
+                    <g class="g-tail">
+                      <rect x="12" y="5" width="2" height="1" fill="#9B85E0"/>
+                      <g class="g-tail-tip">
+                        <rect x="13" y="3" width="1" height="2" fill="#9B85E0"/>
+                        <rect x="13" y="2" width="1" height="1" fill="#7E68C6"/>
+                      </g>
+                    </g>
+                    <rect x="2" y="3" width="1" height="1" fill="#16121F"/>
+                    <rect x="3" y="2" width="1" height="1" fill="#16121F"/>
+                    <rect x="4" y="3" width="1" height="1" fill="#16121F"/>
+                    <rect x="8" y="3" width="1" height="1" fill="#16121F"/>
+                    <rect x="9" y="2" width="1" height="1" fill="#16121F"/>
+                    <rect x="10" y="3" width="1" height="1" fill="#16121F"/>
+                    <rect x="2" y="7" width="1" height="2" fill="#9B85E0"/>
+                    <rect x="4" y="7" width="1" height="2" fill="#9B85E0"/>
+                    <rect x="8" y="7" width="1" height="2" fill="#9B85E0"/>
+                    <rect x="10" y="7" width="1" height="2" fill="#9B85E0"/>
+                  </g>
+                </svg>
+              </span>
+              <!-- Hakimi Error (Airplane ears + > < eyes + puffed tail) -->
+              <span id="toastErrorCat" style="display:none;align-items:center;justify-content:center">
+                <svg class="cat-svg g-err" viewBox="0 -1 15 11">
+                  <g class="g-all">
+                    <rect x="0" y="1" width="2" height="1" fill="#9B85E0"/>
+                    <rect x="1" y="0" width="2" height="1" fill="#9B85E0"/>
+                    <rect x="11" y="1" width="2" height="1" fill="#9B85E0"/>
+                    <rect x="10" y="0" width="2" height="1" fill="#9B85E0"/>
+                    <rect x="1" y="1" width="11" height="6" fill="#9B85E0"/>
+                    <g class="g-tail">
+                      <rect x="12" y="5" width="2" height="1" fill="#9B85E0"/>
+                      <g class="g-tail-tip">
+                        <rect x="13" y="1" width="2" height="4" fill="#7E68C6"/>
+                      </g>
+                    </g>
+                    <rect x="3" y="2" width="1" height="1" fill="#16121F"/>
+                    <rect x="4" y="3" width="1" height="1" fill="#16121F"/>
+                    <rect x="3" y="4" width="1" height="1" fill="#16121F"/>
+                    <rect x="9" y="2" width="1" height="1" fill="#16121F"/>
+                    <rect x="8" y="3" width="1" height="1" fill="#16121F"/>
+                    <rect x="9" y="4" width="1" height="1" fill="#16121F"/>
+                    <rect x="2" y="7" width="1" height="2" fill="#9B85E0"/>
+                    <rect x="4" y="7" width="1" height="2" fill="#9B85E0"/>
+                    <rect x="8" y="7" width="1" height="2" fill="#9B85E0"/>
+                    <rect x="10" y="7" width="1" height="2" fill="#9B85E0"/>
+                  </g>
+                </svg>
+              </span>
+            </div>
+            <div class="toast-texts">
+              <div class="toast-title" id="toastTitle">Neon 任务完成</div>
+              <div class="toast-sub" id="toastSub">Antigravity · 已就绪</div>
+            </div>
+          </div>
+          <button class="toast-act" id="btnToastAction">前往</button>
+        </div>
+      </div>
+
+      <!-- Top-aligned Anchor for Expanded Monitor Card & In-Place Settings Panel -->
+      <div class="panels-anchor" id="panelsAnchorTop">
+
+        <!-- 4. Single-Platform Antigravity Monitor Card (328 x 148, R=28) -->
+        <div class="panel p-monitor" id="panel-monitor">
+          <div class="mon-head">
+            <div class="mon-head-l" id="btnFocusFromCard" title="点击切回 Antigravity 窗口">
+              <div class="mon-avatar-ring" id="monAvatarRing">
+                <svg class="cat-svg pet-idle" style="width:20px;height:14.7px" viewBox="0 -1 15 11" aria-hidden="true">
+                  <rect x="1" y="0" width="2" height="1" fill="#9B85E0"/>
+                  <rect x="1" y="-1" width="1" height="1" fill="#9B85E0"/>
+                  <rect x="10" y="0" width="2" height="1" fill="#9B85E0"/>
+                  <rect x="11" y="-1" width="1" height="1" fill="#9B85E0"/>
+                  <rect x="1" y="1" width="11" height="6" fill="#9B85E0"/>
+                  <g class="g-tail">
+                    <rect x="12" y="5" width="2" height="1" fill="#9B85E0"/>
+                    <g class="g-tail-tip">
+                      <rect x="13" y="3" width="1" height="2" fill="#9B85E0"/>
+                      <rect x="13" y="2" width="1" height="1" fill="#7E68C6"/>
+                    </g>
+                  </g>
+                  <g class="g-eyes">
+                    <rect x="3" y="2" width="1" height="2" fill="#16121F"/>
+                    <rect x="9" y="2" width="1" height="2" fill="#16121F"/>
+                  </g>
+                  <rect x="2" y="7" width="1" height="2" fill="#9B85E0"/>
+                  <rect x="4" y="7" width="1" height="2" fill="#9B85E0"/>
+                  <rect x="8" y="7" width="1" height="2" fill="#9B85E0"/>
+                  <rect x="10" y="7" width="1" height="2" fill="#9B85E0"/>
+                </svg>
+              </div>
+              <div class="mon-title-wrap">
+                <div class="mon-title" id="monTitle">Antigravity 就绪</div>
+                <div class="mon-sub" id="monSub">右键卡片进入设置 · 点击标题切回窗口</div>
+              </div>
+            </div>
+            <button class="mq-refresh-btn tabular" id="btnRefreshQuota" type="button" title="点击同步当前 Antigravity 额度">未同步</button>
+          </div>
+
+          <div class="mon-quotas">
+            <div>
+              <div class="mq-top">
+                <span class="mq-lbl">5h 额度 <span id="agy5Reset">· 等待同步</span></span>
+                <span class="mq-val tabular" id="agy5Pct">—</span>
+              </div>
+              <div class="mq-track"><div class="mq-fill" id="agy5Fill"></div></div>
+            </div>
+            <div>
+              <div class="mq-top">
+                <span class="mq-lbl">7d 额度 <span id="agy7Reset">· 等待同步</span></span>
+                <span class="mq-val tabular" id="agy7Pct">—</span>
+              </div>
+              <div class="mq-track"><div class="mq-fill" id="agy7Fill"></div></div>
+            </div>
+          </div>
+
+          <div class="mon-hook-banner" id="monHookBanner">
+            <span id="monHookText">实时进度 Hook 未挂载</span>
+            <button class="mon-hook-btn" id="btnQuickInstallHook" type="button">一键挂载</button>
+          </div>
+        </div>
+
+        <!-- 5. In-Place 4-Row Settings Panel (328 x 186, R=28 · Right-Click Pill or Monitor Card) -->
+        <div class="panel p-settings" id="panel-settings">
+          <div class="set-head">
+            <span class="set-title">Antigravity Island</span>
+            <button class="set-done-btn" id="btnSettingsDone" type="button">完成</button>
+          </div>
+          <div class="set-rows">
+            <div class="set-row">
+              <span class="set-lbl">外观形态</span>
+              <div class="seg-dark" id="segFormMode">
+                <button type="button" data-set-form="notch">刘海</button>
+                <button type="button" data-set-form="float">悬浮胶囊</button>
+              </div>
+            </div>
+            <div class="set-row">
+              <span class="set-lbl">显示方式</span>
+              <div class="seg-dark" id="segAutoHide">
+                <button type="button" data-set-autohide="true">贴顶隐身</button>
+                <button type="button" data-set-autohide="false">常驻显示</button>
+              </div>
+            </div>
+            <div class="set-row">
+              <span class="set-lbl">消息提醒</span>
+              <div class="toggle-group">
+                <button type="button" class="toggle-pill" id="btnToggleDone"><i></i>完成</button>
+                <button type="button" class="toggle-pill" id="btnToggleSound"><i></i>提示音</button>
+              </div>
+            </div>
+            <div class="set-row">
+              <span class="set-lbl">系统集成</span>
+              <div class="toggle-group">
+                <button type="button" class="toggle-pill" id="btnToggleAutoStart"><i></i>开机自启</button>
+                <button type="button" class="toggle-pill" id="btnToggleHook"><i></i>Hook 挂载</button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+      </div>
+    </div>
+
+    <!-- Ephemeral Startup Hint -->
+    <div class="startup-hint" id="startupHint">即将收进屏幕顶边 · 鼠标顶到最上沿唤出</div>
+  </div>
+
+  <script>
+    // ==================== 1. APPLE CRITICALLY-TUNED SPRING PHYSICS ====================
+    class Spring {
+      constructor(value, stiffness = 340, damping = 28.5, mass = 1.0) {
+        this.x = value;
+        this.v = 0;
+        this.target = value;
+        this.k = stiffness;
+        this.c = damping;
+        this.m = mass;
+      }
+      setConfig(stiffness, damping) {
+        this.k = stiffness;
+        this.c = damping;
+      }
+      step(dt) {
+        const h = dt * 0.5;
+        for (let i = 0; i < 2; i++) {
+          const a = (-this.k * (this.x - this.target) - this.c * this.v) / this.m;
+          this.v += a * h;
+          this.x += this.v * h;
+        }
+        if (Math.abs(this.x - this.target) < 0.015 && Math.abs(this.v) < 0.06) {
+          this.x = this.target;
+          this.v = 0;
+          return true;
+        }
+        return false;
+      }
+      isSettled() {
+        return Math.abs(this.x - this.target) < 0.015 && Math.abs(this.v) < 0.06;
+      }
+    }
+
+    const CANVAS_W = 480;
+    const CANVAS_H = 300;
+    const CENTER_X = 240;
+
+    const DOCKED_IDLE   = { w: 94,  h: 5, r: 5 };
+    const DOCKED_ACTIVE = { w: 156, h: 6, r: 6 };
+
+    const MODES = {
+      compact:  { w: 136, h: 32,  r: 16 },
+      active:   { w: 188, h: 32,  r: 16 },
+      toast:    { w: 316, h: 52,  r: 26 },
+      monitor:  { w: 328, h: 148, r: 28 },
+      settings: { w: 328, h: 186, r: 28 },
+    };
+
+    const SPRING_OPEN        = [340, 28.5];
+    const SPRING_CLOSE       = [420, 36.5];
+    const SPRING_TOAST_CLOSE = [340, 31.0];
+
+    const sW      = new Spring(136, 340, 28.5);
+    const sH      = new Spring(32,  340, 28.5);
+    const sR      = new Spring(16,  340, 28.5);
+    const sTopY   = new Spring(12,  360, 32.0);
+    const sNotch  = new Spring(0,   360, 32.0);
+    const sDocked = new Spring(0,   380, 33.0);
+    const sDragX  = new Spring(0,   340, 28.0);
+    const sDragY  = new Spring(0,   340, 28.0);
+    const allSprings = [sW, sH, sR, sTopY, sNotch, sDocked, sDragX, sDragY];
+
+    let currentMode = 'compact';
+    let formMode = 'float';
+    let autoHide = true;
+    let notifyOnDone = true;
+    let soundOnDone = true;
+    let launchAtLogin = false;
+    let hookReady = true;
+    let settingsReturnToMonitor = false;
+
+    let isDocked = false;
+    let dodgedLock = false;
+    let manualSummoned = false;
+    let retractTimer = null;
+    let wasDockedBeforeToast = false;
+    let isHoveringMain = false;
+    let isDragging = false;
+    let dragStart = { x: 0, y: 0 };
+    let dragMoved = false;
+
+    let toastActive = false;
+    let toastRemainingMs = 0;
+
+    let demoState = null; // { active, phase, count, model, startedAtMs }
+    let demoTimers = [];
+
+    let liveSnap = null;
+    const geom = { left: 0, right: 0, top: 12, bottom: 44 };
+
+    const canvas = document.getElementById('shellCanvas');
+    const ctx = canvas.getContext('2d', { alpha: true });
+    const clipStage = document.getElementById('clipStage');
+    const panelsAnchorCenter = document.getElementById('panelsAnchorCenter');
+    const panelsAnchorTop = document.getElementById('panelsAnchorTop');
+    const startupHint = document.getElementById('startupHint');
+
+    let dpr = Math.min(window.devicePixelRatio || 1, 2.5);
+    function setupCanvasDpr() {
+      dpr = Math.min(window.devicePixelRatio || 1, 2.5);
+      canvas.width = Math.round(CANVAS_W * dpr);
+      canvas.height = Math.round(CANVAS_H * dpr);
+    }
+    setupCanvasDpr();
+    window.addEventListener('resize', () => {
+      setupCanvasDpr();
+      wake();
+    });
+
+    function getPrimaryData() {
+      if (demoState && demoState.active) {
+        return {
+          ...(liveSnap && liveSnap.primary ? liveSnap.primary : {}),
+          active: true,
+          appRunning: true,
+          phase: demoState.phase,
+          count: demoState.count,
+          model: demoState.model,
+          startedAtMs: demoState.startedAtMs,
+          toolSteps: demoState.toolSteps || 0,
+        };
+      }
+      return (liveSnap && liveSnap.primary) || null;
+    }
+
+    function isAgentActiveNow() {
+      const p = getPrimaryData();
+      return Boolean(p && p.active);
+    }
+
+    function isCardMode(mode) {
+      return mode === 'monitor' || mode === 'settings';
+    }
+
+    function preferredActivityMode() {
+      return isAgentActiveNow() ? 'active' : 'compact';
+    }
+
+    function getModeSpec(mode) {
+      if (mode === 'monitor') {
+        const showBanner = !hookReady;
+        return { w: 328, h: showBanner ? 174 : 148, r: 28 };
+      }
+      return MODES[mode] || MODES.compact;
+    }
+
+    function reportStateToMain() {
+      if (window.islandBridge && window.islandBridge.reportUiState) {
+        window.islandBridge.reportUiState({
+          docked: isDocked,
+          mode: currentMode,
+          agentActive: isAgentActiveNow(),
+          dodgedLock,
+          manualSummoned,
+          autoHide,
+        });
+      }
+    }
+
+    // ==================== 2. CUSTOM WAV (WEBAUDIO GAINNODE) & OFFLINE FALLBACK ENGINE ====================
+    let audioCtx = null;
+    const decodedSoundCache = new Map();
+    const SOUND_GAIN_PROFILES = {
+      done:  { gain: 1.8, maxPeak: 0.62 },
+      error: { gain: 1.6, maxPeak: 0.65 },
+    };
+
+    function getAudioContext() {
+      const AudioCtor = window.AudioContext || window.webkitAudioContext;
+      if (!AudioCtor) return null;
+      if (!audioCtx) audioCtx = new AudioCtor();
+      return audioCtx;
+    }
+
+    function measureBufferPeak(audioBuffer) {
+      let peak = 0;
+      for (let ch = 0; ch < audioBuffer.numberOfChannels; ch++) {
+        const data = audioBuffer.getChannelData(ch);
+        for (let i = 0; i < data.length; i++) {
+          const v = Math.abs(data[i]);
+          if (v > peak) peak = v;
+        }
+      }
+      return peak;
+    }
+
+    function playFallbackSynth(slot) {
+      try {
+        const ctxAudio = getAudioContext();
+        if (!ctxAudio) return;
+        if (ctxAudio.state === 'suspended') {
+          ctxAudio.resume().catch(() => {});
+        }
+        const now = ctxAudio.currentTime + 0.015;
+        const playTone = (freq, startAt, dur, peakGain) => {
+          const osc = ctxAudio.createOscillator();
+          const gain = ctxAudio.createGain();
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(freq, startAt);
+          gain.gain.setValueAtTime(0.0001, startAt);
+          gain.gain.linearRampToValueAtTime(peakGain, startAt + 0.012);
+          gain.gain.exponentialRampToValueAtTime(0.0001, startAt + dur);
+          osc.connect(gain);
+          gain.connect(ctxAudio.destination);
+          osc.start(startAt);
+          osc.stop(startAt + dur + 0.02);
+        };
+        if (slot === 'error') {
+          playTone(493.88, now, 0.22, 0.085);
+          playTone(392.00, now + 0.11, 0.28, 0.072);
+        } else {
+          playTone(587.33, now, 0.20, 0.080);
+          playTone(880.00, now + 0.085, 0.30, 0.092);
+        }
+      } catch (_err) {
+        // 静默忽略音频上下文异常
+      }
+    }
+
+    async function playSoftChime(slot = 'done') {
+      if (!soundOnDone) return;
+      const normSlot = slot === 'crit' ? 'error' : (slot === 'ok' ? 'done' : slot);
+      try {
+        if (window.islandBridge && window.islandBridge.getCustomSound) {
+          const payload = await window.islandBridge.getCustomSound(normSlot);
+          if (payload && payload.bytes && payload.cacheKey) {
+            const ctxAudio = getAudioContext();
+            if (ctxAudio) {
+              if (ctxAudio.state === 'suspended') await ctxAudio.resume();
+              let entry = decodedSoundCache.get(payload.cacheKey);
+              if (!entry) {
+                const raw = payload.bytes instanceof Uint8Array ? payload.bytes : new Uint8Array(payload.bytes);
+                const copyBuf = raw.buffer.slice(raw.byteOffset, raw.byteOffset + raw.byteLength);
+                const decoded = await ctxAudio.decodeAudioData(copyBuf);
+                entry = { buffer: decoded, peak: measureBufferPeak(decoded) };
+                if (decodedSoundCache.size > 12) decodedSoundCache.clear();
+                decodedSoundCache.set(payload.cacheKey, entry);
+              }
+              const prof = SOUND_GAIN_PROFILES[normSlot] || SOUND_GAIN_PROFILES.done;
+              const safeGain = entry.peak > 0
+                ? Math.min(prof.gain, prof.maxPeak / entry.peak)
+                : prof.gain;
+
+              const src = ctxAudio.createBufferSource();
+              const gainNode = ctxAudio.createGain();
+              src.buffer = entry.buffer;
+              gainNode.gain.setValueAtTime(Math.max(0.05, safeGain), ctxAudio.currentTime);
+              src.connect(gainNode);
+              gainNode.connect(ctxAudio.destination);
+              src.start(0);
+              return;
+            }
+          }
+        }
+      } catch (_err) {
+        // 回退合成音
+      }
+      playFallbackSynth(normSlot);
+    }
+
+    // ==================== 3. ZERO-LAYOUT CRISP HIGH-DPI CANVAS RENDERER ====================
+    function buildMainIslandPath(c, x, y, w, h, rTop, rBot, earSize) {
+      const rt = Math.max(0, Math.min(rTop, w * 0.5, h * 0.5));
+      const rb = Math.max(0, Math.min(rBot, w * 0.5, h));
+      const ear = Math.max(0, Math.min(earSize, h));
+
+      c.beginPath();
+      if (ear > 0.35) {
+        const rBottomSafe = Math.min(rb, Math.max(1.5, h - ear * 0.15));
+        c.moveTo(x - ear, y);
+        c.quadraticCurveTo(x, y, x, y + ear);
+        c.lineTo(x, y + h - rBottomSafe);
+        c.arcTo(x, y + h, x + rBottomSafe, y + h, rBottomSafe);
+        c.lineTo(x + w - rBottomSafe, y + h);
+        c.arcTo(x + w, y + h, x + w, y + h - rBottomSafe, rBottomSafe);
+        c.lineTo(x + w, y + ear);
+        c.quadraticCurveTo(x + w, y, x + w + ear, y);
+        c.closePath();
+      } else {
+        const rBottomSafe = Math.min(rb, Math.max(0, h - rt));
+        c.moveTo(x + rt, y);
+        c.lineTo(x + w - rt, y);
+        c.arcTo(x + w, y, x + w, y + rt, rt);
+        c.lineTo(x + w, y + h - rBottomSafe);
+        c.arcTo(x + w, y + h, x + w - rBottomSafe, y + h, rBottomSafe);
+        c.lineTo(x + rBottomSafe, y + h);
+        c.arcTo(x, y + h, x, y + h - rBottomSafe, rBottomSafe);
+        c.lineTo(x, y + rt);
+        c.arcTo(x, y, x + rt, y, rt);
+        c.closePath();
+      }
+    }
+
+    function dockedIdlePalette() {
+      const p = getPrimaryData();
+      if (p && p.quota) {
+        const q5 = p.quota.fiveHour && p.quota.fiveHour.remainingPct;
+        const q7 = p.quota.sevenDay && p.quota.sevenDay.remainingPct;
+        if ((q5 !== null && q5 <= 20) || (q7 !== null && q7 <= 20)) {
+          return { rgb: '255, 69, 58', core: '#ff968f' };
+        }
+      }
+      if (p && p.appRunning === false) {
+        return { rgb: '142, 142, 147', core: '#d1d1d6' };
+      }
+      // Antigravity 在线静谧星云紫
+      return { rgb: '155, 133, 224', core: '#e9d5ff' };
+    }
+
+    function renderFrame(nowMs = performance.now(), allSettled = false) {
+      const snap = (v) => (allSettled && !isDragging ? Math.round(v * dpr) / dpr : v);
+      const w = snap(Math.max(60, sW.x));
+      const h = snap(Math.max(4.5, sH.x));
+      const notchT = Math.max(0, Math.min(1, sNotch.x));
+      const dockT = Math.max(0, Math.min(1, sDocked.x));
+      const agyRun = isAgentActiveNow();
+
+      const dragX = sDragX.x * (1 - dockT);
+      const dragY = sDragY.x * (1 - Math.max(notchT, dockT) * 0.75);
+      const topY = snap(Math.max(0, sTopY.x + dragY));
+      const leftX = snap(CENTER_X - w * 0.5 + dragX);
+
+      const detachFactor = Math.max(0, Math.min(1, topY / 4.5));
+      const rBase = Math.max(2.5, Math.min(sR.x, h));
+      const rTop = Math.min(rBase, h * 0.5) * detachFactor * (1 - notchT);
+      const rBot = (notchT > 0.5 || detachFactor < 0.5) ? Math.min(rBase, 28, h) : Math.min(rBase, h * 0.5);
+      const earSize = Math.min(13.5, h * 0.85) * notchT;
+
+      geom.left = leftX;
+      geom.right = leftX + w;
+      geom.top = topY;
+      geom.bottom = topY + h;
+
+      ctx.save();
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      ctx.clearRect(0, 0, CANVAS_W, CANVAS_H);
+
+      if (dockT > 0.5 && agyRun) {
+        const breath = 0.58 + 0.32 * Math.sin(nowMs * 0.0040);
+        ctx.shadowColor = `rgba(155, 133, 224, ${(breath * 0.82).toFixed(3)})`;
+        ctx.shadowBlur = 14;
+        ctx.shadowOffsetX = 0;
+        ctx.shadowOffsetY = 3;
+      } else if (dockT > 0.5) {
+        const pal = dockedIdlePalette();
+        ctx.shadowColor = `rgba(${pal.rgb}, 0.28)`;
+        ctx.shadowBlur = 9;
+        ctx.shadowOffsetX = 0;
+        ctx.shadowOffsetY = 2;
+      } else {
+        const shadowAlpha = (0.32 * (1 - dockT * 0.70)).toFixed(3);
+        ctx.shadowColor = `rgba(0, 0, 0, ${shadowAlpha})`;
+        ctx.shadowBlur = 22 - dockT * 14;
+        ctx.shadowOffsetX = 0;
+        ctx.shadowOffsetY = 9 * (1 - dockT * 0.78);
+      }
+
+      ctx.fillStyle = '#000000';
+      buildMainIslandPath(ctx, leftX, topY, w, h, rTop, rBot, earSize);
+      ctx.fill();
+
+      // Razor-sharp inner hairline strictly clipped inside pure black shell (ZERO gray halo outside rounded corners)
+      ctx.save();
+      ctx.shadowColor = 'transparent';
+      ctx.shadowBlur = 0;
+      ctx.shadowOffsetX = 0;
+      ctx.shadowOffsetY = 0;
+      buildMainIslandPath(ctx, leftX, topY, w, h, rTop, rBot, earSize);
+      ctx.clip();
+
+      if (dockT > 0.5 && agyRun) {
+        ctx.strokeStyle = 'rgba(180, 160, 245, 0.40)';
+      } else if (dockT > 0.5) {
+        const pal = dockedIdlePalette();
+        ctx.strokeStyle = `rgba(${pal.rgb}, 0.24)`;
+      } else {
+        ctx.strokeStyle = `rgba(255, 255, 255, ${(0.095 * (1 - dockT * 0.30)).toFixed(3)})`;
+      }
+      ctx.lineWidth = 2 / dpr;
+      buildMainIslandPath(ctx, leftX, topY, w, h, rTop, rBot, earSize);
+      ctx.stroke();
+      ctx.restore();
+
+      // Docked bar indicator
+      if (dockT > 0.30) {
+        const fade = Math.max(0, Math.min(1, (dockT - 0.30) / 0.70));
+        if (agyRun) {
+          const trackPad = 14;
+          const trackW = Math.max(40, w - trackPad * 2);
+          const trackH = 2.6;
+          const trackX = leftX + trackPad;
+          const trackY = topY + Math.max(0.8, h - trackH - 1.2);
+          ctx.fillStyle = `rgba(155, 133, 224, ${(0.24 * fade).toFixed(3)})`;
+          ctx.beginPath();
+          ctx.roundRect(trackX, trackY, trackW, trackH, 1.3);
+          ctx.fill();
+
+          const beamW = Math.min(68, trackW * 0.5);
+          const phase = 0.5 + 0.5 * Math.sin(nowMs * 0.0036);
+          const beamX = trackX + phase * (trackW - beamW);
+          const grad = ctx.createLinearGradient(beamX, trackY, beamX + beamW, trackY);
+          grad.addColorStop(0.0, 'rgba(155, 133, 224, 0)');
+          grad.addColorStop(0.34, `rgba(180, 160, 245, ${(0.98 * fade).toFixed(3)})`);
+          grad.addColorStop(0.50, `rgba(237, 233, 254, ${(0.98 * fade).toFixed(3)})`);
+          grad.addColorStop(0.66, `rgba(180, 160, 245, ${(0.98 * fade).toFixed(3)})`);
+          grad.addColorStop(1.0, 'rgba(155, 133, 224, 0)');
+          ctx.shadowColor = `rgba(180, 160, 245, ${(0.90 * fade).toFixed(3)})`;
+          ctx.shadowBlur = 10;
+          ctx.fillStyle = grad;
+          ctx.beginPath();
+          ctx.roundRect(beamX, trackY, beamW, trackH, 1.3);
+          ctx.fill();
+        } else {
+          const pal = dockedIdlePalette();
+          const trackW = 54;
+          const indH = 2.4;
+          const trackX = leftX + (w - trackW) * 0.5;
+          const indY = topY + Math.max(0.9, h - indH - 1.1);
+          ctx.fillStyle = `rgba(${pal.rgb}, ${(0.18 * fade).toFixed(3)})`;
+          ctx.beginPath();
+          ctx.roundRect(trackX, indY, trackW, indH, 1.2);
+          ctx.fill();
+
+          const indW = 46;
+          const indX = leftX + (w - indW) * 0.5;
+          const gIdle = ctx.createLinearGradient(indX, indY, indX + indW, indY);
+          gIdle.addColorStop(0.0, `rgba(${pal.rgb}, 0)`);
+          gIdle.addColorStop(0.28, `rgba(${pal.rgb}, ${(0.94 * fade).toFixed(3)})`);
+          gIdle.addColorStop(0.50, pal.core);
+          gIdle.addColorStop(0.72, `rgba(${pal.rgb}, ${(0.94 * fade).toFixed(3)})`);
+          gIdle.addColorStop(1.0, `rgba(${pal.rgb}, 0)`);
+          ctx.shadowColor = `rgba(${pal.rgb}, ${(0.48 * fade).toFixed(3)})`;
+          ctx.shadowBlur = 5;
+          ctx.fillStyle = gIdle;
+          ctx.beginPath();
+          ctx.roundRect(indX, indY, indW, indH, 1.2);
+          ctx.fill();
+        }
+      }
+
+      ctx.restore();
+
+      const midY = topY + h * 0.5;
+      if (allSettled && !isDocked && !isDragging) {
+        clipStage.style.clipPath = 'none';
+        panelsAnchorCenter.style.left = `${CENTER_X}px`;
+        panelsAnchorCenter.style.top = `${Math.round(midY)}px`;
+        panelsAnchorCenter.style.transform = 'none';
+        panelsAnchorCenter.style.opacity = '1';
+
+        panelsAnchorTop.style.left = `${CENTER_X}px`;
+        panelsAnchorTop.style.top = `${Math.round(topY)}px`;
+        panelsAnchorTop.style.transform = 'none';
+        panelsAnchorTop.style.opacity = '1';
+      } else {
+        const insTop = topY.toFixed(1);
+        const insRight = Math.max(0, CANVAS_W - (leftX + w)).toFixed(1);
+        const insBottom = Math.max(0, CANVAS_H - (topY + h)).toFixed(1);
+        const insLeft = Math.max(0, leftX).toFixed(1);
+        const rtCss = rTop.toFixed(1);
+        const rbCss = rBot.toFixed(1);
+        const contentOp = Math.max(0, Math.min(1, 1 - dockT * 1.85)).toFixed(3);
+
+        clipStage.style.clipPath = `inset(${insTop}px ${insRight}px ${insBottom}px ${insLeft}px round ${rtCss}px ${rtCss}px ${rbCss}px ${rbCss}px)`;
+        panelsAnchorCenter.style.left = `${CENTER_X}px`;
+        panelsAnchorCenter.style.top = '0px';
+        panelsAnchorCenter.style.transform = `translate3d(${dragX.toFixed(1)}px, ${midY.toFixed(1)}px, 0)`;
+        panelsAnchorCenter.style.opacity = contentOp;
+
+        panelsAnchorTop.style.left = `${CENTER_X}px`;
+        panelsAnchorTop.style.top = '0px';
+        panelsAnchorTop.style.transform = `translate3d(${dragX.toFixed(1)}px, ${topY.toFixed(1)}px, 0)`;
+        panelsAnchorTop.style.opacity = contentOp;
+      }
+    }
+
+    // ==================== 4. AUTO-SLEEP 180Hz ANIMATION LOOP ====================
+    let rafId = 0;
+    let lastTs = 0;
+
+    function updateTargets() {
+      const agyRun = isAgentActiveNow();
+      sNotch.target = formMode === 'notch' ? 1 : 0;
+
+      if (isDocked) {
+        const dockSpec = agyRun ? DOCKED_ACTIVE : DOCKED_IDLE;
+        sW.target = dockSpec.w;
+        sH.target = dockSpec.h;
+        sR.target = dockSpec.r;
+        sTopY.target = 0;
+        sDocked.target = 1;
+        return;
+      }
+
+      const spec = getModeSpec(currentMode);
+      const hoverBoostW = (isHoveringMain && spec.h <= 56 && !isDragging) ? 6 : 0;
+      sW.target = spec.w + hoverBoostW;
+      sH.target = spec.h;
+      sR.target = spec.r;
+      sTopY.target = formMode === 'notch' ? 0 : 12;
+      sDocked.target = 0;
+    }
+
+    function stepToastCountdown(dtMs) {
+      if (!toastActive || currentMode !== 'toast') return false;
+      if (!isHoveringMain) {
+        toastRemainingMs = Math.max(0, toastRemainingMs - dtMs);
+      }
+      if (toastRemainingMs <= 0) {
+        toastActive = false;
+        if (isAgentActiveNow()) {
+          manualSummoned = false;
+          dodgedLock = false;
+          setMode('active');
+        } else if (wasDockedBeforeToast && autoHide && !isHoveringMain) {
+          dockToTopEdge();
+        } else {
+          setMode('compact');
+          if (autoHide && !isHoveringMain) {
+            scheduleAutoRetract(750);
+          }
+        }
+        return false;
+      }
+      return true;
+    }
+
+    function stepLoop(now) {
+      rafId = 0;
+      if (!lastTs) lastTs = now;
+      const dtMs = Math.min(32, Math.max(2, now - lastTs));
+      const dt = dtMs / 1000;
+      lastTs = now;
+
+      const keepToastRunning = stepToastCountdown(dtMs);
+      updateTargets();
+      for (let i = 0; i < allSprings.length; i++) {
+        allSprings[i].step(dt);
+      }
+
+      const allSettled = allSprings.every((s) => s.isSettled());
+      const keepActiveBeam = isDocked && isAgentActiveNow();
+
+      renderFrame(now, allSettled);
+
+      if (allSettled && !isDragging && !keepToastRunning && !keepActiveBeam) {
+        lastTs = 0;
+      } else if (!rafId) {
+        rafId = requestAnimationFrame(stepLoop);
+      }
+    }
+
+    function wake() {
+      updateTargets();
+      if (!rafId) {
+        lastTs = 0;
+        rafId = requestAnimationFrame(stepLoop);
+      }
+    }
+
+    // ==================== 5. INTERACTION STATE MACHINE ====================
+    function cancelAutoRetract() {
+      if (retractTimer) {
+        clearTimeout(retractTimer);
+        retractTimer = null;
+      }
+    }
+
+    function scheduleAutoRetract(delayMs = 680) {
+      cancelAutoRetract();
+      if (isDocked || isDragging || isCardMode(currentMode) || currentMode === 'toast') return;
+      if (!manualSummoned && ((isAgentActiveNow() && currentMode === 'active') || (!autoHide && currentMode === 'compact'))) return;
+      if (!autoHide && !manualSummoned) return;
+      retractTimer = setTimeout(() => {
+        retractTimer = null;
+        if (isDocked || isHoveringMain || isDragging || isCardMode(currentMode) || currentMode === 'toast') {
+          return;
+        }
+        if (isAgentActiveNow() || !autoHide) {
+          manualSummoned = false;
+          syncHit(false);
+          reportStateToMain();
+        } else {
+          dockToTopEdge();
+        }
+      }, delayMs);
+    }
+
+    function syncActivePanelDom() {
+      document.querySelectorAll('.panel').forEach((el) => {
+        el.classList.toggle('active', !isDocked && el.id === `panel-${currentMode}`);
+      });
+    }
+
+    function dockToTopEdge({ fromProximityDodge = false } = {}) {
+      cancelAutoRetract();
+      toastActive = false;
+      isDocked = true;
+      isHoveringMain = false;
+      manualSummoned = false;
+      dodgedLock = fromProximityDodge;
+      currentMode = preferredActivityMode();
+      syncActivePanelDom();
+      const [k, c] = SPRING_CLOSE;
+      sW.setConfig(k, c);
+      sH.setConfig(k, c);
+      sR.setConfig(k, c);
+      syncHit(false);
+      reportStateToMain();
+      wake();
+    }
+
+    function revealFromTopEdge(targetMode = null, { deliberate = false } = {}) {
+      cancelAutoRetract();
+      wakeCatIdle();
+      isDocked = false;
+      if (deliberate) {
+        dodgedLock = false;
+        manualSummoned = true;
+      }
+      currentMode = (targetMode && MODES[targetMode]) ? targetMode : preferredActivityMode();
+      syncActivePanelDom();
+      const [k, c] = SPRING_OPEN;
+      sW.setConfig(k, c);
+      sH.setConfig(k, c);
+      sR.setConfig(k, c);
+      reportStateToMain();
+      wake();
+    }
+
+    function setMode(nextMode, { deliberate = false } = {}) {
+      if (!MODES[nextMode]) return;
+      if (nextMode !== 'toast') toastActive = false;
+      if (isDocked) {
+        revealFromTopEdge(nextMode, { deliberate });
+        return;
+      }
+      if (deliberate) {
+        dodgedLock = false;
+        manualSummoned = true;
+      }
+      const prev = getModeSpec(currentMode);
+      const next = getModeSpec(nextMode);
+      const sameSize = prev.w === next.w && prev.h === next.h;
+      const expanding = (next.w * next.h) >= (prev.w * prev.h);
+      let [k, c] = expanding ? SPRING_OPEN : SPRING_CLOSE;
+      if (currentMode === 'toast' && !isCardMode(nextMode)) {
+        [k, c] = SPRING_TOAST_CLOSE;
+      }
+      sW.setConfig(k, c);
+      sH.setConfig(k, c);
+      sR.setConfig(k, c);
+      if (sameSize && currentMode !== nextMode) {
+        sW.v = Math.max(sW.v, 115);
+      }
+      currentMode = nextMode;
+      syncActivePanelDom();
+      reportStateToMain();
+      wake();
+    }
+
+    function showAlertToast({
+      level = 'ok',
+      title,
+      subtitle,
+      durationMs = 3800,
+      actionLabel = '前往',
+      soundSlot = null,
+    }) {
+      cancelAutoRetract();
+      const badge = document.getElementById('toastBadge');
+      const doneCat = document.getElementById('toastDoneCat');
+      const errCat = document.getElementById('toastErrorCat');
+      const act = document.getElementById('btnToastAction');
+
+      if (level === 'crit') {
+        badge.className = 'toast-badge crit';
+        doneCat.style.display = 'none';
+        errCat.style.display = 'inline-flex';
+        act.style.color = '#ff453a';
+      } else {
+        badge.className = 'toast-badge agy';
+        doneCat.style.display = 'inline-flex';
+        errCat.style.display = 'none';
+        act.style.color = '#c4b5fd';
+      }
+
+      act.textContent = actionLabel;
+      document.getElementById('toastTitle').textContent = title || 'Antigravity 任务完成';
+      document.getElementById('toastSub').textContent = subtitle || '';
+
+      if (currentMode !== 'toast') {
+        wasDockedBeforeToast = isDocked || (autoHide && !manualSummoned && currentMode === 'active');
+      }
+      toastRemainingMs = durationMs;
+      toastActive = true;
+      dodgedLock = false;
+      manualSummoned = false;
+
+      if (soundSlot) playSoftChime(soundSlot);
+
+      if (isDocked) {
+        revealFromTopEdge('toast');
+      } else if (currentMode === 'toast') {
+        const leftBox = document.querySelector('#panel-toast .toast-left');
+        if (leftBox) {
+          leftBox.classList.remove('toast-swap-pop');
+          void leftBox.offsetWidth;
+          leftBox.classList.add('toast-swap-pop');
+        }
+        sW.v = Math.max(sW.v, 120);
+        reportStateToMain();
+      } else {
+        setMode('toast');
+      }
+      wake();
+    }
+
+    async function handleToastAction() {
+      toastActive = false;
+      if (window.islandBridge && window.islandBridge.focusAntigravityWindow) {
+        const res = await window.islandBridge.focusAntigravityWindow();
+        if (res && res.focused) {
+          if (isAgentActiveNow()) {
+            manualSummoned = false;
+            setMode('active');
+          } else if (autoHide) {
+            dockToTopEdge();
+          } else {
+            setMode('compact');
+          }
+          return;
+        }
+      }
+      setMode('monitor', { deliberate: true });
+    }
+
+    // ==================== 6. LIVE DATA BINDING & HAKIMI SLEEP CONTROLLER ====================
+    const CAT_SLEEP_IDLE_MS = 180_000;
+    let lastCatActivityMs = Date.now();
+
+    function wakeCatIdle() {
+      lastCatActivityMs = Date.now();
+      if (document.body.dataset.catSleep !== '0') {
+        document.body.dataset.catSleep = '0';
+      }
+    }
+
+    function syncCatWorkMood(p) {
+      if (!p || !p.active) {
+        document.body.dataset.catWork = 'thinking';
+        return;
+      }
+      wakeCatIdle();
+      if ((p.count || 0) >= 2) {
+        document.body.dataset.catWork = 'multi';
+      } else if (p.phase === 'working') {
+        document.body.dataset.catWork = 'working';
+      } else {
+        document.body.dataset.catWork = 'thinking';
+      }
+    }
+
+    setInterval(() => {
+      if (isAgentActiveNow() || isCardMode(currentMode) || currentMode === 'toast' || isHoveringMain || manualSummoned) {
+        wakeCatIdle();
+        return;
+      }
+      const shouldSleep = Date.now() - lastCatActivityMs >= CAT_SLEEP_IDLE_MS;
+      document.body.dataset.catSleep = shouldSleep ? '1' : '0';
+    }, 5000);
+
+    function formatClock(startMs) {
+      const sec = Math.max(0, Math.floor((Date.now() - startMs) / 1000));
+      const mm = String(Math.floor(sec / 60)).padStart(2, '0');
+      const ss = String(sec % 60).padStart(2, '0');
+      return `${mm}:${ss}`;
+    }
+
+    function updateClocks() {
+      const p = getPrimaryData();
+      if (!p || !p.active) return;
+      const clock = formatClock(p.startedAtMs || Date.now());
+      document.getElementById('activeTimer').textContent = clock;
+
+      if (currentMode === 'monitor') {
+        const steps = p.toolSteps > 0 ? ` · ${p.toolSteps} 步工具` : '';
+        document.getElementById('monSub').textContent = `已用时 ${clock}${steps}`;
+      }
+    }
+    setInterval(updateClocks, 1000);
+
+    function applyQuotaBar(pctElId, fillElId, resetElId, pct, resetText, fallbackReset) {
+      const pctEl = document.getElementById(pctElId);
+      const fillEl = document.getElementById(fillElId);
+      const resetEl = document.getElementById(resetElId);
+      const isCrit = pct !== null && pct <= 20;
+
+      pctEl.textContent = pct !== null ? `${pct}%` : '—';
+      pctEl.classList.toggle('is-crit', isCrit);
+      pctEl.style.color = pct === null ? 'rgba(255, 255, 255, 0.45)' : (isCrit ? '' : '#ffffff');
+      fillEl.style.width = `${pct !== null ? pct : 0}%`;
+      fillEl.style.backgroundColor = pct === null ? 'rgba(255, 255, 255, 0.22)' : '#9B85E0';
+      fillEl.style.opacity = isCrit ? '0.92' : '1';
+      const rTxt = resetText || fallbackReset;
+      resetEl.textContent = rTxt ? `· ${rTxt}` : '';
+    }
+
+    function applySnapshot(snap) {
+      const prevActive = isAgentActiveNow();
+      liveSnap = snap;
+      const p = getPrimaryData() || {
+        active: false,
+        appRunning: null,
+        count: 0,
+        model: null,
+        phase: null,
+        toolSteps: 0,
+        quota: { ok: false, fiveHour: {}, sevenDay: {}, syncAgeText: '未同步', syncing: false },
+      };
+
+      const hook = snap && snap.hook ? snap.hook : null;
+      const prevHookReady = hookReady;
+      hookReady = hook ? Boolean(hook.installed && hook.healthy) : true;
+      const monPanel = document.getElementById('panel-monitor');
+      monPanel.classList.toggle('has-hook-banner', !hookReady);
+      if (hook && !hookReady) {
+        document.getElementById('monHookText').textContent = hook.hasOtherIslandHook
+          ? '检测到旧岛共存 · 可手动挂载本岛 Hook'
+          : '实时进度 Hook 未挂载';
+      }
+      syncSettingsPanelUI();
+      if (prevHookReady !== hookReady && currentMode === 'monitor') {
+        wake();
+      }
+
+      // 1. Compact Idle Pill: Hakimi + 5h Remaining
+      const aq = p.quota || { ok: false, fiveHour: {}, sevenDay: {}, syncAgeText: '未同步', syncing: false };
+      const q5Pct = aq.fiveHour && aq.fiveHour.remainingPct !== undefined ? aq.fiveHour.remainingPct : null;
+      const q7Pct = aq.sevenDay && aq.sevenDay.remainingPct !== undefined ? aq.sevenDay.remainingPct : null;
+      const compactQ = document.getElementById('compactQuota');
+      const compactDot = document.getElementById('compactDot');
+      compactQ.textContent = q5Pct !== null ? `${q5Pct}%` : '—';
+      compactQ.className = `compact-pct tabular ${q5Pct === null ? 'c-mute' : (q5Pct <= 20 ? 'c-crit' : 'c-norm')}`;
+      compactDot.className = `dot-micro ${p.appRunning === false && q5Pct === null ? 'bg-mute' : 'bg-agy'}`;
+
+      // 2. Active Pill: Hakimi Mood + Model Short Name
+      syncCatWorkMood(p);
+      if (p.active) {
+        const modelText = p.model || 'AGY';
+        document.getElementById('activeLabel').textContent =
+          p.count > 1 ? `${modelText} ×${p.count}` : modelText;
+      }
+
+      const nextActive = isAgentActiveNow();
+      if (nextActive) {
+        updateClocks();
+        if (!prevActive) {
+          if (!isCardMode(currentMode) && currentMode !== 'toast') {
+            dodgedLock = false;
+            manualSummoned = false;
+            revealFromTopEdge('active');
+          } else {
+            reportStateToMain();
+          }
+        } else if (!isDocked && currentMode === 'compact') {
+          setMode('active');
+        }
+      } else if (prevActive) {
+        dodgedLock = false;
+        if (!isDocked && currentMode === 'active') {
+          if (autoHide && !isHoveringMain) {
+            dockToTopEdge();
+          } else {
+            setMode('compact');
+          }
+        } else {
+          reportStateToMain();
+          wake();
+        }
+      }
+
+      // 3. Expanded Single-Platform Monitor Card
+      const ring = document.getElementById('monAvatarRing');
+      const isAnyCrit = (q5Pct !== null && q5Pct <= 20) || (q7Pct !== null && q7Pct <= 20);
+      ring.className = `mon-avatar-ring ${isAnyCrit ? 'crit' : (p.appRunning === false ? 'offline' : '')}`;
+
+      const titleEl = document.getElementById('monTitle');
+      const subEl = document.getElementById('monSub');
+      if (p.active) {
+        if (p.count > 1) {
+          titleEl.textContent = `${p.count} 个对话运行中`;
+        } else {
+          const verb = p.phase === 'working' ? '执行中' : '思考中';
+          titleEl.textContent = `${p.model || 'AGY'} ${verb}`;
+        }
+        updateClocks();
+      } else if (p.appRunning === false) {
+        titleEl.textContent = 'Antigravity 未运行';
+        subEl.textContent = aq.ok ? '显示上次缓存额度 · 启动后自动恢复同步' : '打开 Antigravity 后自动检测额度';
+      } else {
+        titleEl.textContent = 'Antigravity 就绪';
+        const lastPart = p.model ? `上次：${p.model} · ` : '';
+        subEl.textContent = `${lastPart}${hookReady ? '实时进展已连接' : '等待挂载实时 Hook'}`;
+      }
+
+      applyQuotaBar('agy5Pct', 'agy5Fill', 'agy5Reset', q5Pct, aq.fiveHour && aq.fiveHour.resetText, aq.ok ? '满额' : '等待同步');
+      applyQuotaBar('agy7Pct', 'agy7Fill', 'agy7Reset', q7Pct, aq.sevenDay && aq.sevenDay.resetText, aq.ok ? '满额' : '等待同步');
+
+      const refreshBtn = document.getElementById('btnRefreshQuota');
+      refreshBtn.textContent = aq.syncing ? '同步中' : (aq.syncAgeText || '未同步');
+      refreshBtn.classList.toggle('sync-breathing', Boolean(aq.syncing));
+
+      if (isDocked && !rafId) renderFrame(performance.now(), true);
+    }
+
+    // ==================== 7. ZERO-DOM MATHEMATICAL HIT-TESTING ====================
+    let lastInteractive = false;
+    function syncHit(flag) {
+      if (flag === lastInteractive) return;
+      lastInteractive = flag;
+      if (window.islandBridge) {
+        window.islandBridge.setInteractive(flag);
+      }
+    }
+
+    function pointInMain(mx, my) {
+      if (isDocked) return false;
+      if (!manualSummoned && !isCardMode(currentMode) && currentMode !== 'toast') {
+        if (currentMode === 'active' && isAgentActiveNow()) return false;
+        if (!autoHide && currentMode === 'compact') return false;
+      }
+      const pad = 4;
+      return (
+        mx >= geom.left - pad &&
+        mx <= geom.right + pad &&
+        my >= geom.top - pad &&
+        my <= geom.bottom + pad
+      );
+    }
+
+    window.addEventListener('mousemove', (e) => {
+      if (isDocked) {
+        syncHit(false);
+        return;
+      }
+      const mx = e.clientX;
+      const my = e.clientY;
+
+      if (isDragging) {
+        cancelAutoRetract();
+        syncHit(true);
+        const dx = mx - dragStart.x;
+        const dy = my - dragStart.y;
+        if (Math.abs(dx) > 4 || Math.abs(dy) > 4) dragMoved = true;
+        sDragX.target = Math.max(-36, Math.min(36, dx * 0.26));
+        sDragY.target = Math.max(-6, Math.min(22, dy * 0.24));
+        wake();
+        return;
+      }
+
+      const inMain = pointInMain(mx, my);
+      if (inMain !== isHoveringMain) {
+        const wasHovering = isHoveringMain;
+        isHoveringMain = inMain;
+        if (inMain) {
+          wakeCatIdle();
+          cancelAutoRetract();
+        } else {
+          if (wasHovering && toastActive && currentMode === 'toast' && toastRemainingMs < 1200) {
+            toastRemainingMs = 1200;
+          }
+          scheduleAutoRetract(380);
+        }
+        wake();
+      }
+      syncHit(inMain);
+    });
+
+    document.addEventListener('mouseleave', () => {
+      if (!isDragging) {
+        const wasHovering = isHoveringMain;
+        if (isHoveringMain) {
+          isHoveringMain = false;
+          if (wasHovering && toastActive && currentMode === 'toast' && toastRemainingMs < 1200) {
+            toastRemainingMs = 1200;
+          }
+          wake();
+        }
+        syncHit(false);
+        scheduleAutoRetract(380);
+      }
+    });
+
+    // ==================== 8. INTERACTIONS, IN-PLACE SETTINGS & DEMO SEQUENCE ====================
+    function syncSettingsPanelUI() {
+      document.querySelectorAll('#segFormMode button').forEach((b) => {
+        b.classList.toggle('on', b.dataset.setForm === formMode);
+      });
+      document.querySelectorAll('#segAutoHide button').forEach((b) => {
+        b.classList.toggle('on', (b.dataset.setAutohide === 'true') === autoHide);
+      });
+      document.getElementById('btnToggleDone').classList.toggle('on', notifyOnDone);
+      document.getElementById('btnToggleSound').classList.toggle('on', soundOnDone);
+      document.getElementById('btnToggleAutoStart').classList.toggle('on', launchAtLogin);
+      document.getElementById('btnToggleHook').classList.toggle('on', hookReady);
+    }
+
+    function applyLocalSettings(s) {
+      if (!s) return;
+      formMode = s.formMode === 'notch' ? 'notch' : 'float';
+      autoHide = Boolean(s.autoHide);
+      notifyOnDone = typeof s.notifyOnDone === 'boolean' ? s.notifyOnDone : true;
+      soundOnDone = typeof s.soundOnDone === 'boolean' ? s.soundOnDone : true;
+      launchAtLogin = typeof s.launchAtLogin === 'boolean' ? s.launchAtLogin : false;
+      syncSettingsPanelUI();
+      reportStateToMain();
+      wake();
+    }
+
+    function commitSettingsPatch(patch) {
+      applyLocalSettings({
+        formMode,
+        autoHide,
+        notifyOnDone,
+        soundOnDone,
+        launchAtLogin,
+        ...patch,
+      });
+      if (window.islandBridge && window.islandBridge.updateSettings) {
+        window.islandBridge.updateSettings(patch);
+      }
+    }
+
+    function closeSettingsPanel() {
+      if (settingsReturnToMonitor) {
+        settingsReturnToMonitor = false;
+        setMode('monitor', { deliberate: true });
+        return;
+      }
+      if (isAgentActiveNow()) {
+        manualSummoned = false;
+        dodgedLock = false;
+        syncHit(false);
+        setMode('active');
+      } else if (autoHide) {
+        dockToTopEdge();
+      } else {
+        manualSummoned = false;
+        dodgedLock = false;
+        syncHit(false);
+        setMode('compact');
+      }
+    }
+
+    function clearDemoTimers() {
+      for (const t of demoTimers) clearTimeout(t);
+      demoTimers = [];
+    }
+
+    function runDemoSequence() {
+      clearDemoTimers();
+      const startMs = Date.now();
+      demoState = { active: true, phase: 'thinking', count: 1, model: 'Neon', startedAtMs: startMs, toolSteps: 0 };
+      if (liveSnap) applySnapshot(liveSnap);
+      else {
+        syncCatWorkMood(demoState);
+        document.getElementById('activeLabel').textContent = 'Neon';
+        updateClocks();
+        revealFromTopEdge('active');
+      }
+
+      demoTimers.push(setTimeout(() => {
+        if (!demoState) return;
+        demoState.phase = 'working';
+        demoState.toolSteps = 3;
+        if (liveSnap) applySnapshot(liveSnap);
+        else syncCatWorkMood(demoState);
+      }, 2600));
+
+      demoTimers.push(setTimeout(() => {
+        if (!demoState) return;
+        demoState.count = 2;
+        demoState.toolSteps = 5;
+        if (liveSnap) applySnapshot(liveSnap);
+        else {
+          syncCatWorkMood(demoState);
+          document.getElementById('activeLabel').textContent = 'Neon ×2';
+        }
+      }, 5400));
+
+      demoTimers.push(setTimeout(() => {
+        demoState = null;
+        if (liveSnap) applySnapshot(liveSnap);
+        showAlertToast({
+          level: 'ok',
+          title: 'Neon 任务完成',
+          subtitle: '5 步工具 · 用时 8.2 秒',
+          durationMs: 3800,
+          actionLabel: '前往',
+          soundSlot: 'done',
+        });
+      }, 8200));
+    }
+
+    window.addEventListener('mousedown', (e) => {
+      if (isDocked || e.button !== 0 || e.target.closest('button')) return;
+      if (!pointInMain(e.clientX, e.clientY)) return;
+      if (isCardMode(currentMode)) return;
+      cancelAutoRetract();
+      isDragging = true;
+      dragMoved = false;
+      dragStart = { x: e.clientX, y: e.clientY };
+      wake();
+    });
+
+    window.addEventListener('mouseup', () => {
+      if (!isDragging) return;
+      isDragging = false;
+      sDragX.target = 0;
+      sDragY.target = 0;
+      wake();
+    });
+
+    window.addEventListener('click', (e) => {
+      if (isDocked || dragMoved || e.target.closest('button')) return;
+      if (!pointInMain(e.clientX, e.clientY)) return;
+
+      if (currentMode === 'toast') {
+        handleToastAction();
+      } else if (isCardMode(currentMode)) {
+        return;
+      } else {
+        setMode('monitor', { deliberate: true });
+      }
+    });
+
+    document.getElementById('btnFocusFromCard').addEventListener('click', async (e) => {
+      e.stopPropagation();
+      if (window.islandBridge && window.islandBridge.focusAntigravityWindow) {
+        await window.islandBridge.focusAntigravityWindow();
+      }
+    });
+
+    document.getElementById('btnToastAction').addEventListener('click', (e) => {
+      e.stopPropagation();
+      handleToastAction();
+    });
+
+    document.getElementById('btnSettingsDone').addEventListener('click', (e) => {
+      e.stopPropagation();
+      closeSettingsPanel();
+    });
+
+    document.querySelectorAll('#segFormMode button').forEach((btn) => {
+      btn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        commitSettingsPatch({ formMode: btn.dataset.setForm });
+      });
+    });
+
+    document.querySelectorAll('#segAutoHide button').forEach((btn) => {
+      btn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        commitSettingsPatch({ autoHide: btn.dataset.setAutohide === 'true' });
+      });
+    });
+
+    document.getElementById('btnToggleDone').addEventListener('click', (e) => {
+      e.stopPropagation();
+      commitSettingsPatch({ notifyOnDone: !notifyOnDone });
+    });
+
+    document.getElementById('btnToggleSound').addEventListener('click', (e) => {
+      e.stopPropagation();
+      commitSettingsPatch({ soundOnDone: !soundOnDone });
+    });
+
+    document.getElementById('btnToggleAutoStart').addEventListener('click', (e) => {
+      e.stopPropagation();
+      commitSettingsPatch({ launchAtLogin: !launchAtLogin });
+    });
+
+    async function toggleHookFromUI(enable) {
+      if (!window.islandBridge || !window.islandBridge.toggleHook) return;
+      const res = await window.islandBridge.toggleHook(enable);
+      if (res && res.status) {
+        hookReady = Boolean(res.status.installed && res.status.healthy);
+        syncSettingsPanelUI();
+      }
+    }
+
+    document.getElementById('btnToggleHook').addEventListener('click', (e) => {
+      e.stopPropagation();
+      toggleHookFromUI(!hookReady);
+    });
+
+    document.getElementById('btnQuickInstallHook').addEventListener('click', (e) => {
+      e.stopPropagation();
+      toggleHookFromUI(true);
+    });
+
+    document.getElementById('btnRefreshQuota').addEventListener('click', async (e) => {
+      e.stopPropagation();
+      const btn = e.currentTarget;
+      if (window.islandBridge && window.islandBridge.refreshQuota) {
+        const res = await window.islandBridge.refreshQuota();
+        if (res && res.accepted) {
+          btn.textContent = '同步中';
+          btn.classList.add('sync-breathing');
+        }
+      }
+    });
+
+    window.addEventListener('contextmenu', (e) => {
+      if (isDocked) return;
+      e.preventDefault();
+      cancelAutoRetract();
+      if (currentMode === 'settings') {
+        closeSettingsPanel();
+        return;
+      }
+      settingsReturnToMonitor = currentMode === 'monitor';
+      syncSettingsPanelUI();
+      setMode('settings', { deliberate: true });
+    });
+
+    window.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && !isDocked) {
+        if (currentMode === 'settings') {
+          closeSettingsPanel();
+        } else if (currentMode === 'monitor' && (isAgentActiveNow() || !autoHide)) {
+          manualSummoned = false;
+          dodgedLock = false;
+          syncHit(false);
+          setMode(preferredActivityMode());
+        } else {
+          dockToTopEdge();
+        }
+      }
+    });
+
+    if (window.islandBridge) {
+      window.islandBridge.onSnapshot((snap) => applySnapshot(snap));
+      window.islandBridge.onSettings((s) => applyLocalSettings(s));
+
+      window.islandBridge.onEvent((evt) => {
+        if (!evt) return;
+        if (evt.type === 'agent-done') {
+          const lvl = evt.level || (evt.ok ? 'ok' : 'crit');
+          showAlertToast({
+            level: lvl,
+            title: evt.title || `${evt.model || 'AGY'} ${evt.outcome || '任务完成'}`,
+            subtitle: evt.subtitle || `Antigravity · 用时 ${evt.durationText || ''}`,
+            durationMs: lvl === 'crit' ? 4600 : 3800,
+            actionLabel: '前往',
+            soundSlot: lvl === 'ok' ? 'done' : 'error',
+          });
+        } else if (evt.type === 'agent-started') {
+          if (!isCardMode(currentMode) && currentMode !== 'toast') {
+            dodgedLock = false;
+            manualSummoned = false;
+            revealFromTopEdge('active');
+          } else {
+            reportStateToMain();
+          }
+        }
+      });
+
+      window.islandBridge.onCommand((cmd) => {
+        if (!cmd) return;
+        if (cmd.type === 'open-settings') {
+          settingsReturnToMonitor = !isDocked && currentMode === 'monitor';
+          syncSettingsPanelUI();
+          setMode('settings', { deliberate: true });
+        } else if (cmd.type === 'reveal-from-edge') {
+          revealFromTopEdge(null, { deliberate: true });
+          scheduleAutoRetract(1200);
+        } else if (cmd.type === 'reveal-deliberate') {
+          revealFromTopEdge(null, { deliberate: true });
+          scheduleAutoRetract(1400);
+        } else if (cmd.type === 'proximity-dodge') {
+          dockToTopEdge({ fromProximityDodge: true });
+        } else if (cmd.type === 're-float-auto') {
+          if (isDocked && dodgedLock && (isAgentActiveNow() || !autoHide)) {
+            dodgedLock = false;
+            manualSummoned = false;
+            revealFromTopEdge(preferredActivityMode());
+          }
+        } else if (cmd.type === 'outside-click-dismiss') {
+          if (!isDocked && isCardMode(currentMode)) {
+            settingsReturnToMonitor = false;
+            if (isAgentActiveNow()) {
+              manualSummoned = false;
+              dodgedLock = false;
+              syncHit(false);
+              setMode('active');
+            } else if (autoHide) {
+              dockToTopEdge();
+            } else {
+              manualSummoned = false;
+              dodgedLock = false;
+              syncHit(false);
+              setMode('compact');
+            }
+          }
+        } else if (cmd.type === 'toggle-dock') {
+          if (isDocked) {
+            revealFromTopEdge(null, { deliberate: true });
+            scheduleAutoRetract(2400);
+          } else {
+            dockToTopEdge();
+          }
+        } else if (cmd.type === 'set-auto-hide') {
+          autoHide = Boolean(cmd.enabled);
+          syncSettingsPanelUI();
+          if (!autoHide) {
+            dodgedLock = false;
+            manualSummoned = false;
+            syncHit(false);
+            if (isDocked) revealFromTopEdge(preferredActivityMode());
+            else reportStateToMain();
+          } else if (!isDocked && !isHoveringMain && !isCardMode(currentMode)) {
+            scheduleAutoRetract(450);
+          } else {
+            reportStateToMain();
+          }
+        } else if (cmd.type === 'set-form') {
+          if (cmd.form === 'float' || cmd.form === 'notch') {
+            formMode = cmd.form;
+            syncSettingsPanelUI();
+            wake();
+          }
+        } else if (cmd.type === 'demo-sequence') {
+          runDemoSequence();
+        }
+      });
+
+      if (window.islandBridge.getMeta) {
+        window.islandBridge.getMeta().then((meta) => {
+          if (meta && meta.shortcut) {
+            startupHint.textContent = `即将收进屏幕顶边 · 鼠标顶到最上沿或按 ${meta.shortcut} 唤出`;
+          }
+        }).catch(() => {});
+      }
+    }
+
+    syncSettingsPanelUI();
+    reportStateToMain();
+    renderFrame(performance.now(), true);
+    setTimeout(() => startupHint.classList.add('show'), 220);
+    setTimeout(() => {
+      startupHint.classList.remove('show');
+      startupHint.classList.add('hide');
+      if (autoHide && !isHoveringMain && !isDragging && !isCardMode(currentMode) && !isAgentActiveNow()) {
+        dockToTopEdge();
+      }
+    }, 2800);
+  </script>
+</body>
+</html>
