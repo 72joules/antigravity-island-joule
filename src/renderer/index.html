@@ -967,8 +967,8 @@
           </div>
 
           <div class="mon-hook-banner" id="monHookBanner">
-            <span id="monHookText">实时进度 Hook 未挂载</span>
-            <button class="mon-hook-btn" id="btnQuickInstallHook" type="button">一键挂载</button>
+            <span id="monHookText">实时任务进度未开启</span>
+            <button class="mon-hook-btn" id="btnQuickInstallHook" type="button" title="自动连接 Antigravity 实时进度（仅本机只读，无需管理员权限）">一键开启</button>
           </div>
         </div>
 
@@ -1003,8 +1003,8 @@
             <div class="set-row">
               <span class="set-lbl">系统集成</span>
               <div class="toggle-group">
-                <button type="button" class="toggle-pill" id="btnToggleAutoStart"><i></i>开机自启</button>
-                <button type="button" class="toggle-pill" id="btnToggleHook"><i></i>Hook 挂载</button>
+                <button type="button" class="toggle-pill" id="btnToggleAutoStart" title="随 Windows 登录自动静默启动"><i></i>开机自启</button>
+                <button type="button" class="toggle-pill" id="btnToggleHook" title="连接 Antigravity 实时任务状态（仅本机只读，无需管理员权限）"><i></i>实时进度</button>
               </div>
             </div>
           </div>
@@ -1846,8 +1846,8 @@
       monPanel.classList.toggle('has-hook-banner', !hookReady);
       if (hook && !hookReady) {
         document.getElementById('monHookText').textContent = hook.hasOtherIslandHook
-          ? '检测到旧岛共存 · 可手动挂载本岛 Hook'
-          : '实时进度 Hook 未挂载';
+          ? '检测到旧岛共存 · 点击手动开启本岛进度'
+          : '实时任务进度未开启';
       }
       syncSettingsPanelUI();
       if (prevHookReady !== hookReady && currentMode === 'monitor') {
@@ -1921,7 +1921,7 @@
       } else {
         titleEl.textContent = 'Antigravity 就绪';
         const lastPart = p.model ? `上次：${p.model} · ` : '';
-        subEl.textContent = `${lastPart}${hookReady ? '实时进展已连接' : '等待挂载实时 Hook'}`;
+        subEl.textContent = `${lastPart}${hookReady ? '实时进度已连接' : '可点击下方一键开启实时进度'}`;
       }
 
       applyQuotaBar('agy5Pct', 'agy5Fill', 'agy5Reset', q5Pct, aq.fiveHour && aq.fiveHour.resetText, aq.ok ? '满额' : '等待同步');

@@ -1,72 +1,105 @@
 # Antigravity Island Joule
 
-Windows 11 平台 **180Hz 纯黑 OLED 桌面灵动岛 HUD**，专为 **Google Antigravity** 打造，内置原创像素桌宠 **哈基米（6 套猫科像素动画）**、零阻塞实时任务进展监控与低频安全 5h/7d 额度显示。
+Windows 11 平台 **180Hz 纯黑 OLED 桌面灵动岛 HUD**，专为 **Google Antigravity** 打造：内置原创像素桌宠 **哈基米紫猫（6 套猫科动画）**、实时任务进度监控与 5h / 7d 剩余额度显示。
 
-> 底层已按多 AI Provider 适配器架构解耦（`src/providers/`），当前版本为纯 Antigravity 开箱即用首发版，未来将逐步扩展支持 Claude、Codex、Gemini CLI、DeepSeek 等更多 AI 工具。
-
----
-
-## 核心特性
-
-- **180Hz OLED 苹果级灵动岛壳体**：物理像素对齐 + 内裁 1px 锐利微光边，125%/150% 高分屏零发糊；支持 **悬浮胶囊 / 贴顶刘海** 与 **贴顶隐身 / 常驻显示**。
-- **低打扰交互**：空闲缩为 5px 贴顶星云紫静谧条（0% GPU 占用）；20ms 全局光标避让，鼠标靠近胶囊自动让道、离开 80ms 跟手回弹、顶到屏幕正上方 `y≤2` 零延迟解锁唤出。
-- **哈基米紫猫 6 套原生整数像素动画**：
-  - 空闲待机眨眼摆尾 + 静置 3 分钟闭眼飘 `z` 打盹；
-  - 思考转耳张望 / 多步工具踩奶 / ≥2 并发追逐极光双星；
-  - 任务完成 `^ ^` 浮红心庆祝 / 执行异常飞机耳炸毛。
-- **Antigravity 实时进展 & 5h/7d 额度监控**：
-  - 只读旁路 Hook（仅监听 `SessionStart` / `PreInvocation` / `PostToolUse` / `PostInvocation` / `Stop`，绝不拦截 `PreToolUse`），精准识别 `Neon` / `Hydrogen` / `Carbon` / `Argon` 等具体模型与工具步数；
-  - 进程安全门控 + 低频防抖 `agy -p "/usage" --output-format json` 同步 5h / 7d 剩余额度与重置倒计时，剩余 ≤20% 柔红微胶囊预警。
-- **开箱即用 & 安全无损 Hook 挂载**：
-  - 只在 `~/.gemini/config/hooks.json` 中读写独立的 `"antigravity-island-joule"` 命名空间，完整保留其他已有配置并原子写回；
-  - 支持在原位设置面板一键切换开机自启、Hook 挂载、提醒与提示音。
+> **全程无需管理员权限**，纯本地运行、不读取或上传任何账号密码/Token。
+> 底层已按多 AI Provider 适配器架构解耦（`src/providers/`），当前为纯 Antigravity 首发版，未来将陆续支持 Claude、Codex、Gemini CLI、DeepSeek 等更多 AI。
 
 ---
 
-## 快速上手（Windows）
+## 最快上手：直接让你的 Antigravity 帮你安装（推荐）
 
-### 方式一：直接运行 Release 便携版 / 安装版（推荐给普通用户）
+既然你本来就在用 Antigravity，根本不用手动折腾环境——把本项目文件夹（或仓库链接）直接发给你的 Antigravity，复制下面这段话让它自己装好即可：
 
-1. 前往 GitHub Releases 下载 `Antigravity-Island-Joule-*-win-x64-portable.exe` 或 `*-setup.exe`；
-2. 双击启动，首次运行会自动安全挂载 Antigravity 实时进度 Hook（随时可在设置面板或托盘右键卸载）；
-3. 顶部正中即出现哈基米灵动岛：
-   - **左键点击胶囊**：展开 5h / 7d 完整额度大卡（点击卡片顶行可一键切回 Antigravity 窗口，点击右上角同步时间可手动刷新额度）；
-   - **右键点击胶囊或大卡**：原位切入极简设置面板；
-   - **鼠标滑到屏幕正顶边** 或按 `Alt+Shift+I`（冲突时自动回退 `Alt+Shift+G`）：随时唤出/收起。
+> **复制给你的 Antigravity：**
+> 请阅读 `antigravity-island-joule` 目录里的 `README.md`，帮我完成环境准备并启动桌面灵动岛，顺便检查我的 `agy` 命令行额度查询和实时进度（Hook）是否都已就绪。
 
-### 方式二：源码直接运行（零 `node_modules`）
+### 给 Antigravity Agent 的自动安装清单
+
+如果你是正在替用户安装本项目的 AI Agent，请按以下 4 步执行（全程仅操作当前用户目录，**不需要管理员权限**）：
+
+1. **安装隔离 Electron 运行时（不污染项目目录，不装全局依赖）**：
+   ```powershell
+   powershell -NoProfile -ExecutionPolicy Bypass -File .\install.ps1 -NoLaunch
+   ```
+   *(会自动将 Electron 解压到 `%LOCALAPPDATA%\AntigravityIslandJoule\runtime\electron\`，如本机已有 Electron 缓存则直接复用。)*
+2. **检查本机 `agy` CLI 额度接口是否可用（只读检查）**：
+   ```powershell
+   agy -p "/usage" --output-format json
+   ```
+   - 若返回包含 `groups` / `remaining_fraction` 的 JSON，说明额度检测可开箱直接出数；
+   - 若提示找不到 `agy` 或未登录，提醒用户在终端确认 `agy` 已安装并与桌面端登录同一账号即可（不影响实时进度动画）。
+3. **启动灵动岛**：
+   - 如在普通桌面终端运行：`powershell -NoProfile -ExecutionPolicy Bypass -File .\launch.ps1`（或直接双击 `launch-silent.vbs` 无黑框启动）。
+   - 如 Agent 处于非交互子进程会话（命令结束会连带杀掉子进程），可提醒用户双击项目里的 `launch-silent.vbs`，或直接帮用户先跑一次 `.\launch.ps1 --demo` 演示效果。
+4. **首次启动自动接入实时进度**：
+   - 灵动岛首次启动时，会**自动、安全地**在 `~/.gemini/config/hooks.json` 中写入独立的 `"antigravity-island-joule"` 节点（完整保留用户原有的其他配置，不覆写旧项，无需手动改 JSON）。
+   - 若用户希望开机自启，引导其右键灵动岛打开设置面板，点亮「开机自启」即可。
+
+---
+
+## 其他启动方式
+
+- **方式 A（最省心 · Release 免安装包）**：前往 GitHub Releases 下载 `Antigravity-Island-Joule-*-win-x64-portable.exe` 或 `*-setup.exe`，双击直接运行（零 Node.js / 零命令行依赖）。
+- **方式 B（离线演示全套动画）**：
+  ```powershell
+  powershell -NoProfile -ExecutionPolicy Bypass -File .\launch.ps1 --demo
+  ```
+  按顺序演示：**思考转耳 → 踩奶工作 → 双并发追星 → 任务完成红心庆祝与提示音**。
+
+---
+
+## 日常怎么用
+
+- **空闲态（`136×32`）**：左哈基米紫猫（静置 3 分钟自动闭眼飘 `z` 打盹）+ 右星云紫点与 `5h` 剩余额度（≤20% 变柔红）；开启「贴顶隐身」后自动缩为 5px 贴顶静谧条（0% GPU）。
+- **唤出 / 避让**：鼠标滑到屏幕正上方顶边（`y≤2`）零延迟唤出，或按 `Alt+Shift+I`（若冲突自动回退 `Alt+Shift+G`）；鼠标靠近悬浮胶囊时自动躲回顶边不挡视线。
+- **左键点击胶囊**：展开单平台大卡（`328×148`），查看完整 **5h / 7d 剩余额度与重置倒计时**；点顶行标题一键切回 Antigravity 窗口，点右上角同步时间可手动刷新额度。
+- **右键点击胶囊或大卡**：原位切入极简 4 行设置面板（外观形态 / 显示方式 / 消息提醒 / 开机自启与实时进度开关）。
+
+---
+
+## 工作原理与隐私安全（为什么不用管理员权限、不会泄露账号）
+
+灵动岛通过**两条完全独立、100% 本地只读**的通道接入 Antigravity，所有文件都落在当前用户的 `%LOCALAPPDATA%\AntigravityIslandJoule\` 与 `~/.gemini/config/` 下，**不需要管理员权限**：
+
+### 1. 实时任务进度通道（自动挂载的只读事件 Hook）
+- **它是干嘛的**：Antigravity 官方支持在 `~/.gemini/config/hooks.json` 里挂接事件回调。启用「实时进度」后，每当模型开始思考（`PreInvocation`）、工具调用完成（`PostToolUse`）或任务结束（`Stop`），Antigravity 会把当前模型名、步数和结束原因发给我们的轻量脚本 `agy-hook.js`。
+- **绝对安全零阻塞**：绝不拦截 `PreToolUse` 权限审批，只把一行精简事件追加到 `%LOCALAPPDATA%\AntigravityIslandJoule\agy-events.jsonl` 后立刻返回 `{}` 放行。
+- **无损读写**：只增删改 `hooks.json` 里独立的 `"antigravity-island-joule"` 命名空间，写入前自动备份 `.bak` 并原子替换，随时可在设置面板一键关闭并彻底清理。
+
+### 2. 本地 5h / 7d 额度检测通道（官方 `agy` CLI 低频只读查询）
+- **它是干嘛的**：在后台静默调用 Antigravity 官方命令行：
+  ```text
+  agy -p "/usage" --output-format json
+  ```
+  自动优先寻找 `%LOCALAPPDATA%\agy\bin\agy.exe`，找不到再走系统 `PATH`。解析返回的 JSON 里 `Gemini Models` 组的 `5h` 与 `weekly (7d)` 桶的剩余比例与重置时间，缓存到 `%LOCALAPPDATA%\AntigravityIslandJoule\agy-quota-cache.json`。
+- **安全门控 & 防打扰频率**：
+  - 仅在检测到 `Antigravity` 桌面端进程正在运行时才会查询，没开软件绝不乱调 CLI；
+  - 启动缓存超过 5 分钟查一次；平时每 12 分钟查一次；每轮任务结束 5 秒后查一次（两次成功间隔 ≥150 秒）；手动点击右上角同步时间可即时刷新（30 秒冷却）。
+- **零凭据接触**：不读浏览器 Cookie、不读本地密钥库、不发任何第三方网络请求。
+
+---
+
+## 常见问题排查
+
+- **Q：胶囊右边一直显示 `—`，大卡显示「未同步」？**
+  1. 确认 Antigravity 桌面端正在运行；
+  2. 在终端执行 `agy -p "/usage" --output-format json`，确认能正常输出 JSON（如果报错或未登录，先登录 `agy` 命令行，再点击大卡右上角「未同步」即可立即刷新）。
+- **Q：额度有显示，但干活时哈基米不动？**
+  - 右键灵动岛打开设置面板，确认「实时进度」开关已点亮（若未点亮点击一键开启即可，无需重启电脑；如正在运行的对话已开启，下一轮对话起即生效）。
+- **Q：想换自己的提示音？**
+  - 将 `.wav` / `.mp3` / `.ogg` 放入 `%LOCALAPPDATA%\AntigravityIslandJoule\sounds\`，命名为 `done.wav`（完成）或 `error.wav`（异常），热插拔免重启自动生效。
+
+---
+
+## 开发者测试与打包
 
 ```powershell
-# 1. 自动准备隔离的 Electron 运行时到 %LOCALAPPDATA%\AntigravityIslandJoule\runtime\electron\ 并启动
-powershell -NoProfile -ExecutionPolicy Bypass -File .\install.ps1
-
-# 2. 日常启动（或直接双击 launch-silent.vbs 无黑框启动）
-powershell -NoProfile -ExecutionPolicy Bypass -File .\launch.ps1
-
-# 3. 离线演示全套哈基米动画（思考 -> 踩奶 -> 双并发 -> 完成庆祝）
-powershell -NoProfile -ExecutionPolicy Bypass -File .\launch.ps1 --demo
-```
-
----
-
-## 自定义通知音效（热插拔免重启）
-
-将你喜欢的 `.wav` / `.mp3` / `.ogg` 文件放入：
-`%LOCALAPPDATA%\AntigravityIslandJoule\sounds\`
-
-- `done.wav`：任务完成提示音
-- `error.wav`：异常或达输出上限提示音
-
----
-
-## 本地测试与发版
-
-```powershell
-# 运行原生单元测试
+# 运行 Node 原生单元测试
 npm test
 ```
 
-推送 `v*` 标签后，内置的 `.github/workflows/release-win.yml` 会自动在 Windows Runner 上运行测试并打包发布 Portable 与 Setup `.exe`。
+推送 `v*` 标签后，`.github/workflows/release-win.yml` 会自动运行测试并在 Windows Runner 上打包输出 Portable 与 Setup `.exe` 发布到 GitHub Releases。
 
 ## License
 

@@ -425,7 +425,7 @@ function buildTrayMenuTemplate() {
     },
     { type: 'separator' },
     {
-      label: hookReady ? '已挂载 Antigravity Hook（点击卸载）' : '挂载 Antigravity 实时进度 Hook',
+      label: hookReady ? '实时任务进度（已开启）' : '开启实时任务进度',
       type: 'checkbox',
       checked: hookReady,
       click: () => handleToggleHook(!hookReady),

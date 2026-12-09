@@ -34,4 +34,5 @@
   2. 基于 `src/providers/` 接入 Claude、Codex、Gemini CLI、DeepSeek 等更多 AI 适配器与额度监测。
 
 ## 5. 日志
+- `2026-12-10 02:58 [Antigravity]` 优化普通用户文案并补全文档：将界面与托盘中的技术术语「Hook 挂载」改为直白的「实时进度 / 一键开启」（悬停说明仅本机只读、无需管理员权限）；重修 `README.md` 补充「直接丢给你的 Antigravity 一句话安装」提示词、Agent 自动安装清单、实时进度 Hook 与 `agy` CLI 额度检测双通道原理与排障说明。
 - `2026-12-10 02:55 [Antigravity]` 从 `apple-dynamic-island` v0.7.1 彻底解耦并独立立项 `antigravity-island-joule` v0.1.0：落地多 Provider 底座、纯 Antigravity 适配器、零 Node 依赖安全 Hook 挂载器、哈基米专属多尺寸像素图标、单平台极简胶囊（136×32）/大卡（328×148）/设置面板（328×186）与双轨分发配置；全量单元测试通过，隐私与隔离检查通过，完成本地 git 初始化与首次提交。
