@@ -12,7 +12,7 @@ Windows 11 平台 **180Hz 纯黑 OLED 桌面灵动岛 HUD**，专为 **Google An
 既然你本来就在用 Antigravity，根本不用手动折腾环境——把本项目文件夹（或仓库链接）直接发给你的 Antigravity，复制下面这段话让它自己装好即可：
 
 > **复制给你的 Antigravity：**
-> 请阅读 `antigravity-island-joule` 目录里的 `README.md`，帮我完成环境准备并启动桌面灵动岛，顺便检查我的 `agy` 命令行额度查询和实时进度（Hook）是否都已就绪。
+> 请拉取并阅读 `https://github.com/72joules/antigravity-island-joule` 的 `README.md`，帮我完成环境准备并启动桌面灵动岛，顺便检查我的 `agy` 命令行额度查询和实时进度（Hook）是否都已就绪。
 
 ### 给 Antigravity Agent 的自动安装清单
 
@@ -40,7 +40,7 @@ Windows 11 平台 **180Hz 纯黑 OLED 桌面灵动岛 HUD**，专为 **Google An
 
 ## 其他启动方式
 
-- **方式 A（最省心 · Release 免安装包）**：前往 GitHub Releases 下载 `Antigravity-Island-Joule-*-win-x64-portable.exe` 或 `*-setup.exe`，双击直接运行（零 Node.js / 零命令行依赖）。
+- **方式 A（最省心 · Release 免安装包）**：前往 [GitHub Releases](https://github.com/72joules/antigravity-island-joule/releases) 下载 `Antigravity-Island-Joule-*-win-x64-portable.exe` 或 `*-setup.exe`，双击直接运行（零 Node.js / 零命令行依赖）。
 - **方式 B（离线演示全套动画）**：
   ```powershell
   powershell -NoProfile -ExecutionPolicy Bypass -File .\launch.ps1 --demo
