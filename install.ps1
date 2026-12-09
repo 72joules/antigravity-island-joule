@@ -71,6 +71,16 @@ if ($needsInstall) {
 }
 
 Write-Host "Antigravity Island Joule 环境就绪！" -ForegroundColor Green
+
+# 静默检查 agy CLI：已安装则不啰嗦；未安装则温和提示并说明好处（不阻塞灵动岛运行）
+$agyLocal = Join-Path $env:LOCALAPPDATA 'agy\bin\agy.exe'
+$hasAgy = (Test-Path $agyLocal) -or ($null -ne (Get-Command 'agy' -ErrorAction SilentlyContinue))
+if (-not $hasAgy) {
+  Write-Host ""
+  Write-Host "[提示] 未检测到 Antigravity CLI (agy)，当前实时任务进度与哈基米动画已可正常使用，但 5h / 7d 剩余额度暂无法同步。" -ForegroundColor Yellow
+  Write-Host "       建议安装并登录 agy CLI，安装后可解锁 5h / 7d 实时剩余额度、重置倒计时与 <=20% 柔红预警。" -ForegroundColor Yellow
+}
+
 if (-not $NoLaunch) {
   & (Join-Path $ProjectDir 'launch.ps1')
 }

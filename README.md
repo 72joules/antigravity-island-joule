@@ -23,12 +23,15 @@ Windows 11 平台 **180Hz 纯黑 OLED 桌面灵动岛 HUD**，专为 **Google An
    powershell -NoProfile -ExecutionPolicy Bypass -File .\install.ps1 -NoLaunch
    ```
    *(会自动将 Electron 解压到 `%LOCALAPPDATA%\AntigravityIslandJoule\runtime\electron\`，如本机已有 Electron 缓存则直接复用。)*
-2. **检查本机 `agy` CLI 额度接口是否可用（只读检查）**：
+2. **静默检查本机 `agy` CLI 额度接口（只读检查）**：
    ```powershell
    agy -p "/usage" --output-format json
    ```
-   - 若返回包含 `groups` / `remaining_fraction` 的 JSON，说明额度检测可开箱直接出数；
-   - 若提示找不到 `agy` 或未登录，提醒用户在终端确认 `agy` 已安装并与桌面端登录同一账号即可（不影响实时进度动画）。
+   - **如果已安装且正常返回 JSON**：无需额外啰嗦，直接进入下一步即可；
+   - **如果未检测到 `agy` 命令（或未登录）**：**不要中止灵动岛安装**（灵动岛和哈基米实时任务进度动画依然可以完整使用），但在安装完成向用户汇报时，温和提醒用户：
+     - 说明当前未检测到 `agy` CLI，灵动岛的实时进度与哈基米动画都已可用，只是 5h / 7d 剩余额度暂时无法同步；
+     - 建议用户安装并登录 `agy` CLI，说明安装后的好处（解锁 5h / 7d 剩余额度显示、重置倒计时、以及剩余 ≤20% 柔红预警）；
+     - 主动询问用户：「是否需要我现在顺便帮你安装/配置 `agy` CLI？」
 3. **启动灵动岛**：
    - 如在普通桌面终端运行：`powershell -NoProfile -ExecutionPolicy Bypass -File .\launch.ps1`（或直接双击 `launch-silent.vbs` 无黑框启动）。
    - 如 Agent 处于非交互子进程会话（命令结束会连带杀掉子进程），可提醒用户双击项目里的 `launch-silent.vbs`，或直接帮用户先跑一次 `.\launch.ps1 --demo` 演示效果。
