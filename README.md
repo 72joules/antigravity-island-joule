@@ -18,26 +18,28 @@ Windows 11 平台 **180Hz 纯黑 OLED 桌面灵动岛 HUD**，专为 **Google An
 
 如果你是正在替用户安装本项目的 AI Agent，请按以下 4 步执行（全程仅操作当前用户目录，**不需要管理员权限**）：
 
-1. **安装隔离 Electron 运行时（不污染项目目录，不装全局依赖）**：
+1. **落盘到固定持久目录（勿放 `scratch` 临时目录）**：
+   - 将仓库克隆或解压到 `%LOCALAPPDATA%\AntigravityIslandJoule\app`（或用户指定的固定目录）。
+2. **安装隔离 Electron 运行时（不污染项目目录，不装全局依赖）**：
    ```powershell
    powershell -NoProfile -ExecutionPolicy Bypass -File .\install.ps1 -NoLaunch
    ```
-   *(会自动将 Electron 解压到 `%LOCALAPPDATA%\AntigravityIslandJoule\runtime\electron\`，如本机已有 Electron 缓存则直接复用。)*
-2. **静默检查本机 `agy` CLI 额度接口（只读检查）**：
+   *(会自动将 Electron 44+ 解压到 `%LOCALAPPDATA%\AntigravityIslandJoule\runtime\electron\`；若检测到旧版低于 v44 会自动升级。)*
+3. **直接拉起灵动岛到用户桌面（脱离 Agent 非交互子进程会话）**：
+   ```powershell
+   powershell -NoProfile -ExecutionPolicy Bypass -File .\launch.ps1 -Detached
+   ```
+   - 使用 `-Detached` 会通过无管理员权限的一次性交互式计划任务拉起桌面窗口（执行后自动清理临时任务），确保命令结束后灵动岛依然稳稳常驻桌面；
+   - 首次启动会自动、安全地在 `~/.gemini/config/hooks.json` 中写入独立的 `"antigravity-island-joule"` 节点（保留用户原有配置），无需手动编辑 JSON。
+4. **静默检查本机 `agy` CLI 额度接口（只读检查）**：
    ```powershell
    agy -p "/usage" --output-format json
    ```
-   - **如果已安装且正常返回 JSON**：无需额外啰嗦，直接进入下一步即可；
-   - **如果未检测到 `agy` 命令（或未登录）**：**不要中止灵动岛安装**（灵动岛和哈基米实时任务进度动画依然可以完整使用），但在安装完成向用户汇报时，温和提醒用户：
-     - 说明当前未检测到 `agy` CLI，灵动岛的实时进度与哈基米动画都已可用，只是 5h / 7d 剩余额度暂时无法同步；
-     - 建议用户安装并登录 `agy` CLI，说明安装后的好处（解锁 5h / 7d 剩余额度显示、重置倒计时、以及剩余 ≤20% 柔红预警）；
-     - 主动询问用户：「是否需要我现在顺便帮你安装/配置 `agy` CLI？」
-3. **启动灵动岛**：
-   - 如在普通桌面终端运行：`powershell -NoProfile -ExecutionPolicy Bypass -File .\launch.ps1`（或直接双击 `launch-silent.vbs` 无黑框启动）。
-   - 如 Agent 处于非交互子进程会话（命令结束会连带杀掉子进程），可提醒用户双击项目里的 `launch-silent.vbs`，或直接帮用户先跑一次 `.\launch.ps1 --demo` 演示效果。
-4. **首次启动自动接入实时进度**：
-   - 灵动岛首次启动时，会**自动、安全地**在 `~/.gemini/config/hooks.json` 中写入独立的 `"antigravity-island-joule"` 节点（完整保留用户原有的其他配置，不覆写旧项，无需手动改 JSON）。
-   - 若用户希望开机自启，引导其右键灵动岛打开设置面板，点亮「开机自启」即可。
+   - **如果已安装且正常返回 JSON**：无需额外啰嗦，直接告诉用户灵动岛已启动并可正常显示实时进度与 5h/7d 额度即可；
+   - **如果未检测到 `agy` 命令（或未登录）**：**不要中止灵动岛启动**（灵动岛和哈基米实时任务进度动画依然可以完整使用），但在向用户汇报时温和提醒：
+     - 说明当前未检测到 `agy` CLI，灵动岛和实时进度动画已就绪，只是 5h / 7d 剩余额度暂时无法同步；
+     - 说明安装并登录 `agy` CLI 的好处（解锁 5h / 7d 剩余额度、重置倒计时与 ≤20% 柔红预警）；
+     - 主动询问用户：「是否需要我现在顺便帮你安装并配置 `agy` CLI？」（若用户同意，可查阅官方文档 `https://antigravity.google/docs/getting-started.md` 与 `https://antigravity.google/docs/cli/reference.md` 协助安装并引导登录）。
 
 ---
 
