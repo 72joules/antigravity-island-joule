@@ -4,6 +4,7 @@
 )
 
 $ErrorActionPreference = 'Stop'
+$ProgressPreference = 'SilentlyContinue'
 $ProjectDir = Split-Path -Parent $MyInvocation.MyCommand.Path
 $RuntimeDir = Join-Path $env:LOCALAPPDATA 'AntigravityIslandJoule\runtime\electron'
 $ElectronExe = Join-Path $RuntimeDir 'electron.exe'
@@ -29,12 +30,15 @@ if (-not (Test-Path $ElectronExe)) {
     $downloaded = $false
     foreach ($u in $urls) {
       try {
-        Write-Host "正在下载 Electron v$ElectronVersion ..." -ForegroundColor Cyan
-        Invoke-WebRequest -Uri $u -OutFile $tmpZip -UseBasicParsing
-        $downloaded = $true
-        break
+        Write-Host "正在下载 Electron v$ElectronVersion ($u) ..." -ForegroundColor Cyan
+        Invoke-WebRequest -Uri $u -OutFile $tmpZip -UseBasicParsing -TimeoutSec 20
+        if ((Test-Path $tmpZip) -and ((Get-Item $tmpZip).Length -gt 20MB)) {
+          $downloaded = $true
+          break
+        }
       } catch {
-        Write-Warning "从 $u 下载失败，尝试备用镜像..."
+        Write-Warning "从 $u 下载失败，切换备用镜像..."
+        Remove-Item -Path $tmpZip -Force -ErrorAction SilentlyContinue
       }
     }
     if (-not $downloaded) {
