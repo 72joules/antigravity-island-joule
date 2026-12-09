@@ -1,6 +1,6 @@
 {
   "name": "antigravity-island-joule",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "180Hz OLED Dynamic Island HUD for Google Antigravity on Windows (with Hakimi pixel pet, live activity & 5h/7d quota monitor)",
   "main": "src/main.js",
   "license": "MIT",

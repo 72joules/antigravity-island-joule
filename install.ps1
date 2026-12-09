@@ -1,6 +1,7 @@
 ﻿param(
-  [string]$ElectronVersion = '35.1.5',
-  [switch]$NoLaunch
+  [string]$ElectronVersion = '44.12.2',
+  [switch]$NoLaunch,
+  [switch]$ForceUpdate
 )
 
 $ErrorActionPreference = 'Stop'
@@ -8,10 +9,28 @@ $ProgressPreference = 'SilentlyContinue'
 $ProjectDir = Split-Path -Parent $MyInvocation.MyCommand.Path
 $RuntimeDir = Join-Path $env:LOCALAPPDATA 'AntigravityIslandJoule\runtime\electron'
 $ElectronExe = Join-Path $RuntimeDir 'electron.exe'
+$VersionFile = Join-Path $RuntimeDir 'version'
 
-if (-not (Test-Path $ElectronExe)) {
+$needsInstall = $ForceUpdate -or (-not (Test-Path $ElectronExe))
+if (-not $needsInstall -and (Test-Path $VersionFile)) {
+  $curVer = (Get-Content -Path $VersionFile -Raw -ErrorAction SilentlyContinue).Trim().TrimStart('v')
+  $major = 0
+  if ($curVer -match '^(\d+)\.') { $major = [int]$Matches[1] }
+  # Electron 35.x 在 Windows 11 上存在透明无框窗口 DWM 边框回归，低于 44 自动升级
+  if ($major -gt 0 -and $major -lt 44) {
+    Write-Host "检测到旧版 Electron (v$curVer)，正在升级至 v$ElectronVersion 以修复 Windows 11 透明边框..." -ForegroundColor Yellow
+    Get-CimInstance Win32_Process -Filter "Name='electron.exe'" -ErrorAction SilentlyContinue |
+      Where-Object { $_.ExecutablePath -like '*AntigravityIslandJoule*' } |
+      ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }
+    Start-Sleep -Milliseconds 500
+    Remove-Item -Path $RuntimeDir -Recurse -Force -ErrorAction SilentlyContinue
+    $needsInstall = $true
+  }
+}
+
+if ($needsInstall) {
   $cacheDir = Join-Path $env:LOCALAPPDATA 'electron\Cache'
-  $cacheZip = Get-ChildItem -Path $cacheDir -Filter 'electron-*.zip' -ErrorAction SilentlyContinue |
+  $cacheZip = Get-ChildItem -Path $cacheDir -Filter 'electron-v4*.zip' -ErrorAction SilentlyContinue |
     Sort-Object LastWriteTime -Descending |
     Select-Object -First 1
 
@@ -31,7 +50,7 @@ if (-not (Test-Path $ElectronExe)) {
     foreach ($u in $urls) {
       try {
         Write-Host "正在下载 Electron v$ElectronVersion ($u) ..." -ForegroundColor Cyan
-        Invoke-WebRequest -Uri $u -OutFile $tmpZip -UseBasicParsing -TimeoutSec 20
+        Invoke-WebRequest -Uri $u -OutFile $tmpZip -UseBasicParsing -TimeoutSec 25
         if ((Test-Path $tmpZip) -and ((Get-Item $tmpZip).Length -gt 20MB)) {
           $downloaded = $true
           break
