@@ -19,6 +19,12 @@ if (-not (Test-Path $ElectronExe)) {
 }
 
 if ($Detached) {
+  # 升级或重装时先温和结束旧实例，避免单实例锁拦截新版代码
+  Get-CimInstance Win32_Process -Filter "Name='electron.exe'" -ErrorAction SilentlyContinue |
+    Where-Object { $_.ExecutablePath -like '*AntigravityIslandJoule*' } |
+    ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }
+  Start-Sleep -Milliseconds 400
+
   # 供 AI Agent 非交互子进程会话脱离拉起桌面 GUI（无需管理员权限，执行后自动删除临时任务）
   $taskName = "TempLaunch_AIJ_$PID"
   $vbs = Join-Path $ProjectDir 'launch-silent.vbs'
