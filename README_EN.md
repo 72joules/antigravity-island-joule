@@ -23,6 +23,12 @@
   <a href="#how-it-works--privacy">How it works</a>
 </p>
 
+<p align="center">
+  <img src="./docs/assets/demo.webp" alt="Interaction demo: reveal → quota card → settings → thinking / kneading / chasing → cursor dodge → done" width="100%">
+</p>
+
+<p align="center"><sub>Every frame above is rendered by the real <code>src/renderer/index.html</code>, frame by frame (<code>docs/assets/src/record-demo.mjs</code>). No post-production.</sub></p>
+
 ---
 
 ## What it is
@@ -218,8 +224,9 @@ Right-click the island to open settings and check that 「实时进度」 (live 
 # Native Node test runner
 npm test
 
-# Regenerate README images (zero deps, needs a local Chrome or Edge)
+# Regenerate README images and the demo animation (zero deps, needs a local Chrome or Edge)
 node docs/assets/src/build.mjs
+node docs/assets/src/record-demo.mjs
 ```
 
 Pushing a `v*` tag runs `.github/workflows/release-win.yml`: it runs the tests, then builds the portable and setup `.exe` on a Windows runner and publishes them to GitHub Releases.

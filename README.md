@@ -23,6 +23,12 @@
   <a href="#工作原理与隐私">工作原理与隐私</a>
 </p>
 
+<p align="center">
+  <img src="./docs/assets/demo.webp" alt="交互与动效演示：唤出 → 额度大卡 → 设置面板 → 思考 / 踩奶 / 追星 → 光标避让 → 完成庆祝" width="100%">
+</p>
+
+<p align="center"><sub>上图每一帧都由真实的 <code>src/renderer/index.html</code> 逐帧渲染（<code>docs/assets/src/record-demo.mjs</code>），不是后期合成。</sub></p>
+
 ---
 
 ## 它是什么
@@ -216,8 +222,9 @@ powershell -NoProfile -ExecutionPolicy Bypass -File .\launch.ps1 --demo
 # Node 原生单元测试
 npm test
 
-# 重新生成 README 图片（零依赖，需本机装有 Chrome 或 Edge）
+# 重新生成 README 图片与演示动画（零依赖，需本机装有 Chrome 或 Edge）
 node docs/assets/src/build.mjs
+node docs/assets/src/record-demo.mjs
 ```
 
 推送 `v*` 标签后，`.github/workflows/release-win.yml` 会先跑测试，再在 Windows Runner 上打包 Portable 与 Setup `.exe`，发布到 GitHub Releases。
