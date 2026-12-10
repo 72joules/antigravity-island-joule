@@ -24,7 +24,7 @@
 </p>
 
 <p align="center">
-  <img src="./docs/assets/demo.webp" alt="Interaction demo: reveal → quota card → settings → thinking / kneading / chasing → cursor dodge → done" width="100%">
+  <img src="./docs/assets/demo.webp" alt="Interaction demo: reveal → quota card → settings → switch to notch → thinking / kneading / chasing → cursor dodge → done" width="100%">
 </p>
 
 <p align="center"><sub>Every frame above is rendered by the real <code>src/renderer/index.html</code>, frame by frame (<code>docs/assets/src/record-demo.mjs</code>). No post-production.</sub></p>

@@ -83,35 +83,62 @@ const SRC_HTML = fs.readFileSync(path.join(ROOT, 'src/renderer/index.html'), 'ut
 const STAGE = SRC_HTML.replace('<head>', `<head>${SHIM}`);
 
 // ---------- 2. 合成页：桌面背景 + 岛窗口 iframe + 光标 + 字幕 ----------
-const W = 640, H = 360;          // CSS 像素；以 DPR 2 输出 1280×720
+// 取景收紧：544×306 CSS 像素的「屏幕顶部」，输出宽度固定，岛在画面里约放大 1.2～1.3 倍（仍是真实矢量渲染，不糊）
+const W = 544, H = 306;
 const WIN_X = (W - 480) / 2;     // 岛窗口（480×300）贴屏幕顶部居中
+const CX = W / 2;                // 屏幕水平中心（main.js 的 centerX）
 
 const COMPOSE = `<!DOCTYPE html><html><head><meta charset="UTF-8"><style>
 html, body { margin: 0; width: ${W}px; height: ${H}px; overflow: hidden; background: #000; }
+/* 桌面壁纸：中等亮度的柔和紫蓝渐变，给纯黑壳体足够反差 */
 .bg { position: absolute; inset: 0;
   background:
-    radial-gradient(60% 70% at 50% -10%, rgba(155,133,224,0.16), rgba(155,133,224,0) 70%),
-    radial-gradient(80% 60% at 80% 120%, rgba(99,102,241,0.08), rgba(0,0,0,0) 70%),
-    linear-gradient(180deg, #0b0a10 0%, #050507 100%); }
-.edge { position: absolute; left: 0; right: 0; top: 0; height: 1px;
-  background: linear-gradient(90deg, rgba(255,255,255,0), rgba(255,255,255,0.10) 30%, rgba(255,255,255,0.10) 70%, rgba(255,255,255,0)); }
+    radial-gradient(48% 60% at 18% 22%, rgba(236,170,255,0.55), rgba(236,170,255,0) 70%),
+    radial-gradient(55% 70% at 86% 30%, rgba(120,170,255,0.55), rgba(120,170,255,0) 70%),
+    radial-gradient(70% 60% at 50% 110%, rgba(255,186,150,0.35), rgba(255,186,150,0) 70%),
+    linear-gradient(160deg, #6f63b8 0%, #8a74c9 35%, #6b86d6 68%, #4f5aa8 100%); }
+.bg::after { content: ""; position: absolute; inset: 0;
+  background: radial-gradient(120% 90% at 50% 0%, rgba(0,0,0,0) 40%, rgba(10,8,30,0.35) 100%); }
+/* 虚化的工作窗口轮廓（抽象色块，不含任何真实界面） */
+.win { position: absolute; left: 58px; right: 58px; top: 150px; height: 220px; border-radius: 10px;
+  background: rgba(22,22,32,0.62); backdrop-filter: blur(14px);
+  box-shadow: 0 18px 50px rgba(20,10,60,0.35), inset 0 0 0 0.5px rgba(255,255,255,0.12); overflow: hidden; }
+.win .bar { height: 22px; background: rgba(255,255,255,0.05); display: flex; align-items: center; gap: 5px; padding: 0 9px; }
+.win .bar i { width: 6px; height: 6px; border-radius: 50%; background: rgba(255,255,255,0.22); display: block; }
+.win .side { position: absolute; left: 0; top: 22px; bottom: 0; width: 84px; background: rgba(255,255,255,0.03); }
+.win .ln { position: absolute; height: 4px; border-radius: 2px; }
+/* 屏幕顶部物理边框：刘海与贴顶细条从这里「长」出来 */
+.bezel { position: absolute; left: 0; right: 0; top: 0; height: 2px; background: #000; }
 iframe { position: absolute; left: ${WIN_X}px; top: 0; width: 480px; height: 300px; border: 0; background: transparent; }
-.cap { position: absolute; left: 0; right: 0; bottom: 26px; text-align: center; font-family: ${FONT}; }
-.cap .en { color: #fff; font-size: 14px; font-weight: 600; letter-spacing: -0.01em; }
-.cap .zh { margin-top: 4px; color: rgba(255,255,255,0.5); font-size: 11.5px; }
+.cap { position: absolute; left: 50%; bottom: 16px; transform: translateX(-50%); text-align: center; font-family: ${FONT};
+  padding: 7px 14px 8px; border-radius: 12px; white-space: nowrap; z-index: 5;
+  background: rgba(12,10,20,0.58); backdrop-filter: blur(12px); box-shadow: inset 0 0 0 0.5px rgba(255,255,255,0.14); }
+.cap .en { color: #fff; font-size: 13px; font-weight: 600; letter-spacing: -0.01em; }
+.cap .zh { margin-top: 3px; color: rgba(255,255,255,0.62); font-size: 10.5px; }
 .cap .idx { display: inline-block; margin-right: 8px; font: 500 10px ${MONO}; color: #c4b5fd; vertical-align: 1px; }
 .cursor { position: absolute; left: 0; top: 0; width: 14px; height: 21px; pointer-events: none; filter: drop-shadow(0 1px 2px rgba(0,0,0,0.6)); }
 .ring { position: absolute; width: 26px; height: 26px; margin: -13px 0 0 -13px; border-radius: 50%;
   border: 1.5px solid rgba(196,181,253,0.9); opacity: 0; pointer-events: none; }
 .end { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center;
-  font-family: ${FONT}; opacity: 0; background: radial-gradient(70% 60% at 50% 45%, rgba(0,0,0,0.55), rgba(0,0,0,0.9)); }
-.end .t { color: #fff; font-size: 34px; font-weight: 650; letter-spacing: -0.035em; }
+  font-family: ${FONT}; opacity: 0; z-index: 6; background: radial-gradient(70% 60% at 50% 45%, rgba(0,0,0,0.72), rgba(0,0,0,0.94)); }
+.end .t { color: #fff; font-size: 32px; font-weight: 650; letter-spacing: -0.035em; }
 .end .t span { color: #c4b5fd; }
 .end .s { margin-top: 10px; color: rgba(255,255,255,0.56); font-size: 13px; }
 .end .u { margin-top: 18px; font: 500 11px ${MONO}; color: rgba(196,181,253,0.85); padding: 6px 12px; border-radius: 999px;
   background: rgba(155,133,224,0.10); box-shadow: inset 0 0 0 1px rgba(155,133,224,0.22); }
 </style></head><body>
-<div class="bg"></div><div class="edge"></div>
+<div class="bg"></div>
+<div class="win"><div class="bar"><i></i><i></i><i></i></div><div class="side"></div>
+  <div class="ln" style="left:100px;top:38px;width:120px;background:rgba(196,181,253,0.45)"></div>
+  <div class="ln" style="left:100px;top:50px;width:210px;background:rgba(255,255,255,0.16)"></div>
+  <div class="ln" style="left:112px;top:62px;width:170px;background:rgba(147,197,253,0.35)"></div>
+  <div class="ln" style="left:112px;top:74px;width:240px;background:rgba(255,255,255,0.12)"></div>
+  <div class="ln" style="left:100px;top:86px;width:90px;background:rgba(255,255,255,0.16)"></div>
+  <div class="ln" style="left:14px;top:38px;width:56px;background:rgba(255,255,255,0.12)"></div>
+  <div class="ln" style="left:14px;top:50px;width:44px;background:rgba(255,255,255,0.10)"></div>
+  <div class="ln" style="left:14px;top:62px;width:50px;background:rgba(255,255,255,0.10)"></div>
+</div>
+<div class="bezel"></div>
 <iframe id="isl" src="stage.html"></iframe>
 <div class="cap" id="cap"><div class="en" id="capEn"></div><div class="zh" id="capZh"></div></div>
 <div class="ring" id="ring"></div>
@@ -142,51 +169,54 @@ const CAPS = [
   [2900, 3850, '02', 'Idle: tucks into a 5px line', '空闲时收成 5px 贴顶细线'],
   [3900, 4950, '03', 'Push the cursor to the top edge', '鼠标顶到屏幕上沿，立即唤出'],
   [5000, 7150, '04', 'Click: 5h / 7d quota and reset', '左键展开：5h / 7d 剩余额度与重置倒计时'],
-  [7200, 10900, '05', 'Right-click: settings, in place', '右键：原位切入 4 行设置面板'],
-  [11400, 13550, '06', 'Agent thinking', '思考中：哈基米转耳、侧目'],
-  [13600, 15750, '07', 'Running a tool chain', '多步工具链：踩奶'],
-  [15800, 17150, '08', 'Two sessions at once', '双对话并发：追星'],
-  [17200, 20700, '09', 'Cursor close? It steps aside', '光标靠近，自动避让到顶边'],
-  [20800, 24900, '10', 'Done: pixel heart and chime', '任务完成：红心庆祝 + 提示音'],
+  [7200, 9150, '05', 'Right-click: settings, in place', '右键：原位切入 4 行设置面板'],
+  [9200, 12300, '06', 'Switch to notch form', '一键切换「刘海」形态，贴住屏幕顶边'],
+  [12800, 14950, '07', 'Agent thinking', '思考中：哈基米转耳、侧目'],
+  [15000, 17150, '08', 'Running a tool chain', '多步工具链：踩奶'],
+  [17200, 18550, '09', 'Two sessions at once', '双对话并发：追星'],
+  [18600, 22100, '10', 'Cursor close? It steps aside', '光标靠近，自动避让到顶边'],
+  [22200, 26300, '11', 'Done: pixel heart and chime', '任务完成：红心庆祝 + 提示音'],
 ];
-const END_AT = 25200, DURATION = 28000;
+const END_AT = 26600, DURATION = 29500;
+const C = ${CX};   // 屏幕水平中心
 
-// 光标路径（合成页坐标）
+// 光标路径（合成页坐标）：[时间, x, y, 动作] 或 [时间, 目标选择器, null, 动作]（坐标从真实 DOM 实时量取）
 const PATH = [
-  [0, 470, 250], [3200, 470, 250], [3900, 322, 0.5], [3960, 322, 0.5], [4220, 334, 27],
-  [5000, 334, 27, 'click'],
-  [5700, 334, 27], [6900, 372, 96], [7200, 372, 96, 'context'],
-  [8000, 372, 96], [9200, 'btnSettingsDone'], [9600, 'btnSettingsDone', null, 'clickBtn:btnSettingsDone'],
-  [10300, 'btnSettingsDone'], [10700, 520, 300], [10800, 520, 300, 'escape'],
-  [17100, 520, 300], [17700, 352, 50], [18900, 352, 50], [19500, 520, 285],
-  [DURATION, 520, 285],
+  [0, C + 185, 205], [3200, C + 185, 205], [3900, C + 2, 0.5], [3960, C + 2, 0.5], [4220, C + 14, 27],
+  [5000, C + 14, 27, 'click'],
+  [5700, C + 14, 27], [6900, C + 52, 96], [7200, C + 52, 96, 'context'],
+  [8000, C + 52, 96], [9000, '[data-set-form="notch"]'], [9300, '[data-set-form="notch"]', null, 'clickSel:[data-set-form="notch"]'],
+  [10300, '[data-set-form="notch"]'], [11000, '#btnSettingsDone'], [11400, '#btnSettingsDone', null, 'clickSel:#btnSettingsDone'],
+  [11900, '#btnSettingsDone'], [12300, C + 185, 205], [12400, C + 185, 205, 'escape'],
+  [18500, C + 185, 205], [19100, C + 30, 50], [20300, C + 30, 50], [20900, C + 185, 210],
+  [DURATION, C + 185, 210],
 ];
 
+const T0 = 12800;   // Agent 开始工作的时刻
 const ACTIONS = [
-  [11400, () => { B.event({ type: 'agent-started' }); B.snap(snap({ active: true, count: 1, phase: 'thinking', startedAtMs: W_.__clock.base + 11400 })); }],
-  [13600, () => B.snap(snap({ active: true, count: 1, phase: 'working', toolSteps: 3, startedAtMs: W_.__clock.base + 11400 }))],
-  [15800, () => B.snap(snap({ active: true, count: 2, phase: 'working', toolSteps: 5, startedAtMs: W_.__clock.base + 11400 }))],
-  [20800, () => {
+  [T0, () => { B.event({ type: 'agent-started' }); B.snap(snap({ active: true, count: 1, phase: 'thinking', startedAtMs: W_.__clock.base + T0 })); }],
+  [15000, () => B.snap(snap({ active: true, count: 1, phase: 'working', toolSteps: 3, startedAtMs: W_.__clock.base + T0 }))],
+  [17200, () => B.snap(snap({ active: true, count: 2, phase: 'working', toolSteps: 5, startedAtMs: W_.__clock.base + T0 }))],
+  [22200, () => {
     B.event({ type: 'agent-done', ok: true, level: 'ok', model: 'Neon', outcome: '任务完成', title: 'Neon 任务完成', subtitle: '5 步工具 · 用时 9.4 秒' });
-    B.snap(snap({ active: false, count: 0, toolSteps: 0, lastFinishedAtMs: W_.__clock.base + 20800 }));
+    B.snap(snap({ active: false, count: 0, toolSteps: 0, lastFinishedAtMs: W_.__clock.base + 22200 }));
   }],
 ];
 
-// 面板稳定后锁定按钮坐标，避免面板切走后光标跟着隐藏元素漂移
+// 移动途中实时量取目标坐标；到达关键帧时刻后锁定，避免面板切走后光标跟着隐藏元素漂移
 const targetCache = {};
-let tNow = 0;
-function targetXY(id) {
-  if (targetCache[id]) return targetCache[id];
-  const r = D_.getElementById(id).getBoundingClientRect();
+function targetXY(sel, key, lockAt, t) {
+  if (targetCache[key]) return targetCache[key];
+  const r = D_.querySelector(sel).getBoundingClientRect();
   const xy = [WIN_X + r.left + r.width * 0.5, r.top + r.height * 0.55];
-  if (tNow >= 8600) targetCache[id] = xy;
+  if (t >= lockAt) targetCache[key] = xy;
   return xy;
 }
 function cursorAt(t) {
-  let a = PATH[0], b = PATH[PATH.length - 1];
-  for (let i = 0; i < PATH.length - 1; i++) if (t >= PATH[i][0] && t <= PATH[i + 1][0]) { a = PATH[i]; b = PATH[i + 1]; break; }
-  const pa = typeof a[1] === 'string' ? targetXY(a[1]) : [a[1], a[2]];
-  const pb = typeof b[1] === 'string' ? targetXY(b[1]) : [b[1], b[2]];
+  let a = PATH[0], b = PATH[PATH.length - 1], ia = 0, ib = PATH.length - 1;
+  for (let i = 0; i < PATH.length - 1; i++) if (t >= PATH[i][0] && t <= PATH[i + 1][0]) { a = PATH[i]; b = PATH[i + 1]; ia = i; ib = i + 1; break; }
+  const pa = typeof a[1] === 'string' ? targetXY(a[1], ia, a[0], t) : [a[1], a[2]];
+  const pb = typeof b[1] === 'string' ? targetXY(b[1], ib, b[0], t) : [b[1], b[2]];
   const k = b[0] === a[0] ? 1 : ease(Math.min(1, Math.max(0, (t - a[0]) / (b[0] - a[0]))));
   return [pa[0] + (pb[0] - pa[0]) * k, pa[1] + (pb[1] - pa[1]) * k];
 }
@@ -197,7 +227,7 @@ let leftTopZoneSince = 0, lastSensor = 0;
 function sensor(t, cx, cy) {
   Object.assign(ui, B.ui);
   if (window.__debug && t % 500 === 0) console.log('t=' + t, JSON.stringify(ui), cx.toFixed(1), cy.toFixed(1));
-  const dx = Math.abs(cx - 320), dy = cy;
+  const dx = Math.abs(cx - C), dy = cy;
   const atTop = dy >= -2 && dy <= 2 && dx <= 92;
   const isCard = ui.mode === 'monitor' || ui.mode === 'settings';
   const eligible = !ui.docked && !ui.manualSummoned && !isCard && ui.mode !== 'toast' &&
@@ -236,7 +266,6 @@ window.__ready = () => new Promise((res) => {
 });
 
 window.__frame = async (t) => {
-  tNow = t;
   // 1) 剧本动作
   ACTIONS.forEach((a, i) => { if (t >= a[0] && !doneActions.has('a' + i)) { doneActions.add('a' + i); a[1](); } });
   // 2) 光标 + 指针事件
@@ -251,7 +280,7 @@ window.__frame = async (t) => {
     if (act === 'click') { mouse('mousedown', cx, cy); mouse('mouseup', cx, cy); mouse('click', cx, cy); }
     else if (act === 'context') mouse('contextmenu', cx, cy, { button: 2 });
     else if (act === 'escape') { ringT = -1e9; W_.dispatchEvent(new W_.KeyboardEvent('keydown', { key: 'Escape' })); }
-    else if (act.startsWith('clickBtn:')) D_.getElementById(act.slice(9)).click();
+    else if (act.startsWith('clickSel:')) D_.querySelector(act.slice(9)).click();
   });
   // 3) 主进程传感器（20ms 节拍）
   while (lastSensor + 20 <= t) { lastSensor += 20; sensor(lastSensor, cx, cy); }
@@ -271,7 +300,7 @@ window.__frame = async (t) => {
   const cap = document.getElementById('cap');
   if (c) {
     const fade = Math.min(1, (t - c[0]) / 240, (c[1] - t) / 240);
-    cap.style.opacity = fade; cap.style.transform = 'translateY(' + (1 - fade) * 4 + 'px)';
+    cap.style.opacity = fade; cap.style.transform = 'translate(-50%,' + (1 - fade) * 4 + 'px)';
     document.getElementById('capEn').innerHTML = '<span class="idx">' + c[2] + '</span>' + c[3];
     document.getElementById('capZh').textContent = c[4];
   } else cap.style.opacity = 0;
@@ -335,7 +364,8 @@ await cdp('Runtime.enable');
 await cdp('Page.enable');
 // 默认：零依赖动画 WebP（960×540，即 150% 缩放下的真实渲染）；传 --ffmpeg 时改为 1280×720 PNG 序列再编码 MP4 / GIF
 const USE_FFMPEG = process.argv.includes('--ffmpeg');
-const DPR = Number(arg('--dpr', USE_FFMPEG ? 2 : 1.5));
+const OUT_W = Number(arg('--width', USE_FFMPEG ? 1280 : 960));
+const DPR = OUT_W / W;
 await cdp('Emulation.setDeviceMetricsOverride', { width: W, height: H, deviceScaleFactor: DPR, mobile: false });
 await cdp('Emulation.setDefaultBackgroundColorOverride', { color: { r: 0, g: 0, b: 0, a: 1 } });
 await cdp('Page.navigate', { url: `http://127.0.0.1:${PORT}/index.html` });
@@ -359,7 +389,7 @@ for (let i = 0; i < count; i++) {
   await evaluate(`window.__frame(${t.toFixed(3)})`);
   if (!STILLS && !USE_FFMPEG) {
     if (i % STEP !== 0) continue;
-    const shot = await cdp('Page.captureScreenshot', { format: 'webp', quality: Number(arg('--quality', 86)) });
+    const shot = await cdp('Page.captureScreenshot', { format: 'webp', quality: Number(arg('--quality', 68)) });
     const data = Buffer.from(shot.data, 'base64');
     const dur = (STEP * 1000) / FPS;
     const last = webpFrames[webpFrames.length - 1];

@@ -24,7 +24,7 @@
 </p>
 
 <p align="center">
-  <img src="./docs/assets/demo.webp" alt="交互与动效演示：唤出 → 额度大卡 → 设置面板 → 思考 / 踩奶 / 追星 → 光标避让 → 完成庆祝" width="100%">
+  <img src="./docs/assets/demo.webp" alt="交互与动效演示：唤出 → 额度大卡 → 设置面板 → 切换刘海形态 → 思考 / 踩奶 / 追星 → 光标避让 → 完成庆祝" width="100%">
 </p>
 
 <p align="center"><sub>上图每一帧都由真实的 <code>src/renderer/index.html</code> 逐帧渲染（<code>docs/assets/src/record-demo.mjs</code>），不是后期合成。</sub></p>
