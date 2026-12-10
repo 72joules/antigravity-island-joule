@@ -1,0 +1,263 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="860" height="480" viewBox="0 0 860 480" role="img" aria-label="Hakimi pixel pet: 6 animated states">
+  <defs>
+    <radialGradient id="floor" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#9B85E0" stop-opacity="0.22"/>
+      <stop offset="100%" stop-color="#9B85E0" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <style><![CDATA[
+    .name { font: 600 17px "Segoe UI Variable Display", "Segoe UI Variable", "SF Pro Display", -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei UI", "Microsoft YaHei", sans-serif; fill: #fff; letter-spacing: -0.01em; }
+    .desc { font: 400 13px "Segoe UI Variable Display", "Segoe UI Variable", "SF Pro Display", -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei UI", "Microsoft YaHei", sans-serif; fill: rgba(255,255,255,0.5); }
+    .idx  { font: 500 12px "JetBrains Mono", "SF Mono", "Cascadia Mono", Consolas, ui-monospace, monospace; fill: rgba(196,181,253,0.55); }
+    .pet-idle .g-eyes     { animation: petIdleBlink 4.2s steps(1, end) infinite; transform-origin: 6.5px 3px; }
+.pet-idle .g-tail-tip { animation: catTailIdlePx 2.6s steps(2, end) infinite; }
+.g-think .g-ear-l    { animation: catEarL 2.8s steps(1, end) infinite; }
+.g-think .g-ear-r    { animation: catEarR 3.2s steps(1, end) infinite; }
+.g-think .g-eyes     { animation: catLook 3.2s steps(1, end) infinite; transform-origin: 6.5px 3px; }
+.g-think .g-tail-tip { animation: catTailSwayPx 1.2s steps(2, end) infinite; }
+.g-work .g-body     { animation: catKneadBody 0.34s steps(2, end) infinite; }
+.g-work .g-paw-fl   { animation: catKneadL 0.24s steps(2, end) infinite; }
+.g-work .g-paw-fr   { animation: catKneadR 0.24s steps(2, end) infinite; }
+.g-work .g-tail-tip { animation: catTailBuzzPx 0.34s steps(2, end) infinite; }
+.g-work .g-eyes     { animation: catBlinkOnly 2.6s steps(1, end) infinite; transform-origin: 6.5px 3px; }
+.g-multi .g-body     { animation: catPounceBody 0.64s steps(2, end) infinite; }
+.g-multi .g-paw-fl   { animation: catPounceL 0.32s steps(2, end) infinite; }
+.g-multi .g-paw-fr   { animation: catPounceR 0.32s steps(2, end) infinite; }
+.g-multi .g-eyes     { animation: catChaseEyes 0.8s steps(1, end) infinite; }
+.g-multi .g-tail-tip { animation: catTailBuzzPx 0.28s steps(2, end) infinite; }
+.g-multi .g-orb-1    { animation: catOrb1 0.88s linear infinite; }
+.g-multi .g-orb-2    { animation: catOrb2 0.88s linear infinite; }
+.g-done .g-all      { animation: catHappyBounce 0.96s cubic-bezier(0.22, 1, 0.36, 1) infinite; }
+.g-done .g-tail-tip { animation: catTailPridePx 0.96s steps(2, end) infinite; }
+.g-done .g-heart    { animation: catHeartFloat 0.96s ease-out infinite; }
+.g-err .g-all      { animation: catShake 1.25s steps(1, end) infinite; }
+.g-err .g-tail-tip { animation: catTailPoofPx 0.22s steps(2, end) infinite; }
+.g-sleep .g-loaf  { animation: catLoafBreath 2.8s ease-in-out infinite; transform-origin: 6.5px 8px; }
+.g-sleep .g-zzz-1 { animation: petZzzFloat 2.4s ease-out infinite; }
+.g-sleep .g-zzz-2 { animation: petZzzFloat 2.4s ease-out 1.2s infinite; }
+    @keyframes petIdleBlink { 0%, 91%, 100% { transform: scaleY(1); } 94%, 97% { transform: scaleY(0.15); } }
+@keyframes catLook { 0%, 34% { transform: translateX(0px) scaleY(1); } 36%, 68% { transform: translateX(1px) scaleY(1); } 70%, 75% { transform: translateX(1px) scaleY(0.15); } 77%, 100% { transform: translateX(0px) scaleY(1); } }
+@keyframes catBlinkOnly { 0%, 88%, 100% { transform: scaleY(1); } 92%, 95% { transform: scaleY(0.15); } }
+@keyframes catShake { 0%, 64%, 100% { transform: translateX(0px); } 68% { transform: translateX(-1px); } 74% { transform: translateX(1px); } 80% { transform: translateX(-1px); } 86% { transform: translateX(1px); } 92% { transform: translateX(0px); } }
+@keyframes petZzzFloat { 0% { opacity: 0; transform: translate(0px, 0.5px); } 25% { opacity: 0.9; } 80% { opacity: 0.65; transform: translate(1.5px, -1.8px); } 100% { opacity: 0; transform: translate(2.0px, -2.4px); } }
+@keyframes catEarL { 0%, 72%, 82%, 100% { transform: translateY(0px); } 74%, 79% { transform: translateY(1px); } }
+@keyframes catEarR { 0%, 42%, 52%, 100% { transform: translateY(0px); } 44%, 49% { transform: translateY(1px); } }
+@keyframes catTailIdlePx { 0%, 100% { transform: translate(0px, 0px); } 50% { transform: translate(1px, 0px); } }
+@keyframes catTailSwayPx { 0%, 100% { transform: translate(0px, 0px); } 50% { transform: translate(1px, 0px); } }
+@keyframes catTailBuzzPx { 0%, 100% { transform: translate(0px, 0px); } 50% { transform: translate(1px, -1px); } }
+@keyframes catTailPridePx { 0%, 100% { transform: translate(0px, 0px); } 40% { transform: translate(0px, -1px); } }
+@keyframes catTailPoofPx { 0%, 100% { transform: translate(0px, 0px); } 50% { transform: translate(1px, 0px); } }
+@keyframes catKneadBody { 0%, 100% { transform: translateY(0px); } 50% { transform: translateY(0.5px); } }
+@keyframes catKneadL { 0%, 100% { transform: translateY(-1px); } 50% { transform: translateY(0px); } }
+@keyframes catKneadR { 0%, 100% { transform: translateY(0px); } 50% { transform: translateY(-1px); } }
+@keyframes catPounceBody { 0%, 100% { transform: translateY(0px); } 50% { transform: translateY(-1px); } }
+@keyframes catPounceL { 0%, 100% { transform: translateY(-1px); } 50% { transform: translateY(0px); } }
+@keyframes catPounceR { 0%, 100% { transform: translateY(0px); } 50% { transform: translateY(-1px); } }
+@keyframes catChaseEyes { 0%, 49% { transform: translateX(-1px); } 50%, 100% { transform: translateX(1px); } }
+@keyframes catOrb1 { 0% { transform: translate(1px, -1.5px); } 25% { transform: translate(6px, -3px); } 50% { transform: translate(11px, -1.5px); } 75% { transform: translate(6px, 0px); } 100% { transform: translate(1px, -1.5px); } }
+@keyframes catOrb2 { 0% { transform: translate(11px, -1.5px); } 25% { transform: translate(6px, 0px); } 50% { transform: translate(1px, -1.5px); } 75% { transform: translate(6px, -3px); } 100% { transform: translate(11px, -1.5px); } }
+@keyframes catHappyBounce { 0%, 100% { transform: translateY(0px); } 30% { transform: translateY(-2px); } 55% { transform: translateY(0px); } }
+@keyframes catHeartFloat { 0% { opacity: 0; transform: translateY(1px); } 30% { opacity: 1; transform: translateY(-1px); } 80% { opacity: 0.95; transform: translateY(-1.5px); } 100% { opacity: 0; transform: translateY(-2.5px); } }
+@keyframes catLoafBreath { 0%, 100% { transform: scaleY(1); } 50% { transform: scaleY(0.92); } }
+    @media (prefers-reduced-motion: reduce) { * { animation: none !important; } }
+  ]]></style>
+  <g>
+    <rect x="0.5" y="0.5" width="275" height="231" rx="22" fill="#050506" stroke="rgba(255,255,255,0.08)"/>
+    <ellipse cx="138" cy="156" rx="92" ry="9" fill="url(#floor)"/>
+    <svg class="g-sleep" x="63" y="52" width="150" height="110" viewBox="0 -1 15 11" overflow="visible" shape-rendering="crispEdges">
+              <g class="g-zzz-1" fill="#C9BCFA">
+                <rect x="11" y="-2" width="2" height="1"/>
+                <rect x="11" y="-1" width="1" height="1"/>
+                <rect x="11" y="0" width="2" height="1"/>
+              </g>
+              <g class="g-zzz-2" fill="#A593E8">
+                <rect x="13" y="-3" width="2" height="1"/>
+                <rect x="13" y="-2" width="1" height="1"/>
+                <rect x="13" y="-1" width="2" height="1"/>
+              </g>
+              <g class="g-loaf">
+                <rect x="1" y="1" width="2" height="1" fill="#9B85E0"/>
+                <rect x="1" y="0" width="1" height="1" fill="#9B85E0"/>
+                <rect x="10" y="1" width="2" height="1" fill="#9B85E0"/>
+                <rect x="11" y="0" width="1" height="1" fill="#9B85E0"/>
+                <rect x="1" y="2" width="11" height="6" fill="#9B85E0"/>
+                <rect x="12" y="7" width="2" height="1" fill="#7E68C6"/>
+                <rect x="13" y="6" width="1" height="1" fill="#7E68C6"/>
+                <rect x="3" y="4" width="2" height="1" fill="#16121F"/>
+                <rect x="8" y="4" width="2" height="1" fill="#16121F"/>
+              </g>
+            </svg>
+    <text x="22" y="190" class="name">打盹</text>
+    <text x="254" y="190" class="idx" text-anchor="end">01</text>
+    <text x="22" y="212" class="desc">静置 3 分钟闭眼飘 z</text>
+  </g>
+  <g>
+    <rect x="292.5" y="0.5" width="275" height="231" rx="22" fill="#050506" stroke="rgba(255,255,255,0.08)"/>
+    <ellipse cx="430" cy="156" rx="92" ry="9" fill="url(#floor)"/>
+    <svg class="g-think" x="355" y="52" width="150" height="110" viewBox="0 -1 15 11" overflow="visible" shape-rendering="crispEdges">
+                <g class="g-ear-l">
+                  <rect x="1" y="0" width="2" height="1" fill="#9B85E0"/>
+                  <rect x="1" y="-1" width="1" height="1" fill="#9B85E0"/>
+                </g>
+                <g class="g-ear-r">
+                  <rect x="10" y="0" width="2" height="1" fill="#9B85E0"/>
+                  <rect x="11" y="-1" width="1" height="1" fill="#9B85E0"/>
+                </g>
+                <rect x="1" y="1" width="11" height="6" fill="#9B85E0"/>
+                <g class="g-tail">
+                  <rect x="12" y="5" width="2" height="1" fill="#9B85E0"/>
+                  <g class="g-tail-tip">
+                    <rect x="13" y="3" width="1" height="2" fill="#9B85E0"/>
+                    <rect x="13" y="2" width="1" height="1" fill="#7E68C6"/>
+                  </g>
+                </g>
+                <g class="g-eyes">
+                  <rect x="3" y="2" width="1" height="2" fill="#16121F"/>
+                  <rect x="9" y="2" width="1" height="2" fill="#16121F"/>
+                </g>
+                <rect x="2" y="7" width="1" height="2" fill="#9B85E0"/>
+                <rect x="4" y="7" width="1" height="2" fill="#9B85E0"/>
+                <rect x="8" y="7" width="1" height="2" fill="#9B85E0"/>
+                <rect x="10" y="7" width="1" height="2" fill="#9B85E0"/>
+              </svg>
+    <text x="314" y="190" class="name">思考</text>
+    <text x="546" y="190" class="idx" text-anchor="end">02</text>
+    <text x="314" y="212" class="desc">转耳 · 侧目 · 摆尾</text>
+  </g>
+  <g>
+    <rect x="584.5" y="0.5" width="275" height="231" rx="22" fill="#050506" stroke="rgba(255,255,255,0.08)"/>
+    <ellipse cx="722" cy="156" rx="92" ry="9" fill="url(#floor)"/>
+    <svg class="g-work" x="647" y="52" width="150" height="110" viewBox="0 -1 15 11" overflow="visible" shape-rendering="crispEdges">
+                <g class="g-body">
+                  <rect x="1" y="0" width="2" height="1" fill="#9B85E0"/>
+                  <rect x="1" y="-1" width="1" height="1" fill="#9B85E0"/>
+                  <rect x="10" y="0" width="2" height="1" fill="#9B85E0"/>
+                  <rect x="11" y="-1" width="1" height="1" fill="#9B85E0"/>
+                  <rect x="1" y="1" width="11" height="6" fill="#9B85E0"/>
+                  <g class="g-tail">
+                    <rect x="12" y="5" width="2" height="1" fill="#9B85E0"/>
+                    <g class="g-tail-tip">
+                      <rect x="13" y="3" width="1" height="2" fill="#9B85E0"/>
+                      <rect x="13" y="2" width="1" height="1" fill="#7E68C6"/>
+                    </g>
+                  </g>
+                  <g class="g-eyes">
+                    <rect x="3" y="2" width="1" height="2" fill="#16121F"/>
+                    <rect x="9" y="2" width="1" height="2" fill="#16121F"/>
+                  </g>
+                </g>
+                <rect class="g-paw-fl" x="2" y="7" width="1" height="2" fill="#9B85E0"/>
+                <rect class="g-paw-fr" x="4" y="7" width="1" height="2" fill="#9B85E0"/>
+                <rect x="8" y="7" width="1" height="2" fill="#9B85E0"/>
+                <rect x="10" y="7" width="1" height="2" fill="#9B85E0"/>
+              </svg>
+    <text x="606" y="190" class="name">踩奶</text>
+    <text x="838" y="190" class="idx" text-anchor="end">03</text>
+    <text x="606" y="212" class="desc">多步工具链连贯执行</text>
+  </g>
+  <g>
+    <rect x="0.5" y="248.5" width="275" height="231" rx="22" fill="#050506" stroke="rgba(255,255,255,0.08)"/>
+    <ellipse cx="138" cy="404" rx="92" ry="9" fill="url(#floor)"/>
+    <svg class="g-multi" x="63" y="300" width="150" height="110" viewBox="0 -1 15 11" overflow="visible" shape-rendering="crispEdges">
+                <rect class="g-orb-1" x="0" y="0" width="1" height="1" fill="#93C5FD"/>
+                <rect class="g-orb-2" x="0" y="0" width="1" height="1" fill="#D8B4FE"/>
+                <g class="g-body">
+                  <rect x="1" y="0" width="2" height="1" fill="#9B85E0"/>
+                  <rect x="1" y="-1" width="1" height="1" fill="#9B85E0"/>
+                  <rect x="10" y="0" width="2" height="1" fill="#9B85E0"/>
+                  <rect x="11" y="-1" width="1" height="1" fill="#9B85E0"/>
+                  <rect x="1" y="1" width="11" height="6" fill="#9B85E0"/>
+                  <g class="g-tail">
+                    <rect x="12" y="5" width="2" height="1" fill="#9B85E0"/>
+                    <g class="g-tail-tip">
+                      <rect x="13" y="3" width="1" height="2" fill="#9B85E0"/>
+                      <rect x="13" y="2" width="1" height="1" fill="#7E68C6"/>
+                    </g>
+                  </g>
+                  <g class="g-eyes">
+                    <rect x="3" y="2" width="1" height="2" fill="#16121F"/>
+                    <rect x="9" y="2" width="1" height="2" fill="#16121F"/>
+                  </g>
+                </g>
+                <rect class="g-paw-fl" x="2" y="7" width="1" height="2" fill="#9B85E0"/>
+                <rect class="g-paw-fr" x="4" y="7" width="1" height="2" fill="#9B85E0"/>
+                <rect x="8" y="7" width="1" height="2" fill="#9B85E0"/>
+                <rect x="10" y="7" width="1" height="2" fill="#9B85E0"/>
+              </svg>
+    <text x="22" y="438" class="name">追星</text>
+    <text x="254" y="438" class="idx" text-anchor="end">04</text>
+    <text x="22" y="460" class="desc">≥2 个对话并发</text>
+  </g>
+  <g>
+    <rect x="292.5" y="248.5" width="275" height="231" rx="22" fill="#050506" stroke="rgba(255,255,255,0.08)"/>
+    <ellipse cx="430" cy="404" rx="92" ry="9" fill="url(#floor)"/>
+    <svg class="g-done" x="355" y="270" width="150" height="140" viewBox="0 -4 15 14" overflow="visible" shape-rendering="crispEdges">
+                  <g class="g-heart" fill="#E65A50">
+                    <rect x="5" y="-4" width="1" height="1"/>
+                    <rect x="7" y="-4" width="1" height="1"/>
+                    <rect x="4" y="-3" width="5" height="1"/>
+                    <rect x="5" y="-2" width="3" height="1"/>
+                    <rect x="6" y="-1" width="1" height="1"/>
+                  </g>
+                  <g class="g-all">
+                    <rect x="1" y="0" width="2" height="1" fill="#9B85E0"/>
+                    <rect x="1" y="-1" width="1" height="1" fill="#9B85E0"/>
+                    <rect x="10" y="0" width="2" height="1" fill="#9B85E0"/>
+                    <rect x="11" y="-1" width="1" height="1" fill="#9B85E0"/>
+                    <rect x="1" y="1" width="11" height="6" fill="#9B85E0"/>
+                    <g class="g-tail">
+                      <rect x="12" y="5" width="2" height="1" fill="#9B85E0"/>
+                      <g class="g-tail-tip">
+                        <rect x="13" y="3" width="1" height="2" fill="#9B85E0"/>
+                        <rect x="13" y="2" width="1" height="1" fill="#7E68C6"/>
+                      </g>
+                    </g>
+                    <rect x="2" y="3" width="1" height="1" fill="#16121F"/>
+                    <rect x="3" y="2" width="1" height="1" fill="#16121F"/>
+                    <rect x="4" y="3" width="1" height="1" fill="#16121F"/>
+                    <rect x="8" y="3" width="1" height="1" fill="#16121F"/>
+                    <rect x="9" y="2" width="1" height="1" fill="#16121F"/>
+                    <rect x="10" y="3" width="1" height="1" fill="#16121F"/>
+                    <rect x="2" y="7" width="1" height="2" fill="#9B85E0"/>
+                    <rect x="4" y="7" width="1" height="2" fill="#9B85E0"/>
+                    <rect x="8" y="7" width="1" height="2" fill="#9B85E0"/>
+                    <rect x="10" y="7" width="1" height="2" fill="#9B85E0"/>
+                  </g>
+                </svg>
+    <text x="314" y="438" class="name">庆祝</text>
+    <text x="546" y="438" class="idx" text-anchor="end">05</text>
+    <text x="314" y="460" class="desc">任务完成 · 像素红心</text>
+  </g>
+  <g>
+    <rect x="584.5" y="248.5" width="275" height="231" rx="22" fill="#050506" stroke="rgba(255,255,255,0.08)"/>
+    <ellipse cx="722" cy="404" rx="92" ry="9" fill="url(#floor)"/>
+    <svg class="g-err" x="647" y="300" width="150" height="110" viewBox="0 -1 15 11" overflow="visible" shape-rendering="crispEdges">
+                  <g class="g-all">
+                    <rect x="0" y="1" width="2" height="1" fill="#9B85E0"/>
+                    <rect x="1" y="0" width="2" height="1" fill="#9B85E0"/>
+                    <rect x="11" y="1" width="2" height="1" fill="#9B85E0"/>
+                    <rect x="10" y="0" width="2" height="1" fill="#9B85E0"/>
+                    <rect x="1" y="1" width="11" height="6" fill="#9B85E0"/>
+                    <g class="g-tail">
+                      <rect x="12" y="5" width="2" height="1" fill="#9B85E0"/>
+                      <g class="g-tail-tip">
+                        <rect x="13" y="1" width="2" height="4" fill="#7E68C6"/>
+                      </g>
+                    </g>
+                    <rect x="3" y="2" width="1" height="1" fill="#16121F"/>
+                    <rect x="4" y="3" width="1" height="1" fill="#16121F"/>
+                    <rect x="3" y="4" width="1" height="1" fill="#16121F"/>
+                    <rect x="9" y="2" width="1" height="1" fill="#16121F"/>
+                    <rect x="8" y="3" width="1" height="1" fill="#16121F"/>
+                    <rect x="9" y="4" width="1" height="1" fill="#16121F"/>
+                    <rect x="2" y="7" width="1" height="2" fill="#9B85E0"/>
+                    <rect x="4" y="7" width="1" height="2" fill="#9B85E0"/>
+                    <rect x="8" y="7" width="1" height="2" fill="#9B85E0"/>
+                    <rect x="10" y="7" width="1" height="2" fill="#9B85E0"/>
+                  </g>
+                </svg>
+    <text x="606" y="438" class="name">异常</text>
+    <text x="838" y="438" class="idx" text-anchor="end">06</text>
+    <text x="606" y="460" class="desc">飞机耳 · &gt; &lt; 眼</text>
+  </g>
+</svg>
